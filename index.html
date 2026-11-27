@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StudyMate</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* StudyMate mini app. Data comes in the #d= hash (set by the bot), actions go back as bot deep links.
+   Colors follow the student's Telegram theme; the brand gradient lives only on the study pass. */
+:root {
+  --bg: var(--tg-theme-bg-color, #f5f6fb);
+  --surface: var(--tg-theme-secondary-bg-color, #eceef7);
+  --ink: var(--tg-theme-text-color, #161a35);
+  --muted: var(--tg-theme-hint-color, #6a7090);
+  --link: var(--tg-theme-link-color, #3f4fc4);
+  --accent: var(--tg-theme-button-color, #3f4fc4);
+  --on-accent: var(--tg-theme-button-text-color, #ffffff);
+  --pass-a: #1b2a6b; --pass-b: #3f4fc4; --pass-c: #5b3aa8; --pass-glow: #1c7fa8;
+  --line: color-mix(in srgb, var(--ink) 10%, transparent);
+  --r-lg: 22px; --r-md: 14px;
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--ink);
+  font-size: 16px; line-height: 1.45;
+  padding: 18px 16px calc(28px + env(safe-area-inset-bottom));
+  max-width: 560px; margin: 0 auto;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 10px; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.hello { font-size: 15px; color: var(--muted); }
+.hello b { display: block; color: var(--ink); font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+.langs { display: flex; background: var(--surface); border-radius: 999px; padding: 3px; }
+.langs button { padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.langs button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 18%, transparent); }
+
+/* the study pass: the one bold element */
+.pass {
+  position: relative; display: grid; grid-template-columns: 1fr auto; color: #fff;
+  border-radius: var(--r-lg); overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--pass-glow) 70%, transparent) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, var(--pass-c) 0%, transparent 60%),
+    linear-gradient(135deg, var(--pass-a), var(--pass-b));
+  animation: issue .5s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes issue { from { transform: translateY(10px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pass { animation: none; } }
+.pass-main { padding: 20px 18px 18px 20px; min-width: 0; }
+.pass-label { font-size: 13px; opacity: .78; }
+.stars { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 14px; }
+.stars strong { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stars span { font-size: 22px; }
+.topup { background: #fff; color: var(--pass-a); font-weight: 700; padding: 10px 16px; border-radius: 12px; font-size: 15px; }
+.stub {
+  position: relative; width: 124px; padding: 20px 16px 18px 20px;
+  background: rgb(255 255 255 / .1);
+  border-left: 2px dashed rgb(255 255 255 / .38);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.stub::before, .stub::after {  /* punched notches where the stub tears off */
+  content: ""; position: absolute; left: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--bg);
+}
+.stub::before { top: -12px; } .stub::after { bottom: -12px; }
+.stub-title { font-size: 12px; opacity: .8; line-height: 1.25; }
+.free { display: flex; align-items: baseline; gap: 6px; }
+.free b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.free small { font-size: 12px; opacity: .85; line-height: 1.2; }
+
+/* tools */
+h2 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8px; }
+.list { background: var(--surface); border-radius: var(--r-md); overflow: hidden; }
+.tool {
+  width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center;
+  padding: 12px 14px; text-align: left;
+}
+.tool + .tool { border-top: 1px solid var(--line); }
+.tool:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.ico { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.ico svg { width: 22px; height: 22px; }
+.tool-name { font-weight: 600; font-size: 16px; }
+.tool-desc { font-size: 13.5px; color: var(--muted); line-height: 1.3; }
+.price { font-size: 13.5px; font-weight: 600; color: var(--muted); white-space: nowrap; text-align: right; }
+.price.free-tag { color: var(--link); }
+
+/* my files */
+.files { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.files::-webkit-scrollbar { display: none; }
+.file { flex: 0 0 148px; scroll-snap-align: start; text-align: left; background: var(--surface); border-radius: var(--r-md);
+  padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 118px; }
+.kind { align-self: flex-start; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; color: #fff; }
+.kind.pptx { background: #c2452d; } .kind.docx { background: #2b579a; } .kind.xlsx { background: #217346; } .kind.pdf { background: #b30b00; }
+.file-title { font-size: 14px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.file-date { margin-top: auto; font-size: 12px; color: var(--muted); }
+.empty { background: var(--surface); border-radius: var(--r-md); padding: 16px; color: var(--muted); font-size: 14.5px; }
+.empty button { color: var(--link); font-weight: 600; }
+
+/* top-up packs */
+.packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pack { background: var(--surface); border-radius: var(--r-md); padding: 14px 10px; text-align: center; }
+.pack b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pack span { font-size: 13px; color: var(--muted); }
+.pack em { display: block; font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--link); margin-top: 2px; }
+
+.foot { display: flex; justify-content: center; gap: 18px; margin-top: 26px; }
+.foot button { color: var(--link); font-size: 14.5px; font-weight: 500; }
+.note { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+@media (max-width: 360px) { .stub { width: 108px; padding-left: 16px; } .stars strong { font-size: 44px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="hello"><span data-t="hi"></span><b id="name"></b></p>
+  <div class="langs" role="group" aria-label="Language">
+    <button data-lang="uz">UZ</button><button data-lang="ru">RU</button><button data-lang="en">EN</button>
+  </div>
+</header>
+
+<section class="pass" aria-label="Balance">
+  <div class="pass-main">
+    <p class="pass-label" data-t="balance"></p>
+    <p class="stars"><strong id="bal">0</strong><span aria-hidden="true">⭐</span></p>
+    <button class="topup" data-go="bal" data-t="topup"></button>
+  </div>
+  <div class="stub">
+    <p class="stub-title" data-t="free_today"></p>
+    <p class="free"><b id="fp">0</b><small data-t="free_previews"></small></p>
+    <p class="free"><b id="fc">0</b><small data-t="free_requests"></small></p>
+  </div>
+</section>
+
+<main id="tools"></main>
+
+<h2 data-t="my_files"></h2>
+<div id="files" class="files"></div>
+
+<h2 data-t="topup_title"></h2>
+<div id="packs" class="packs"></div>
+<p class="note" data-t="pay_note"></p>
+
+<nav class="foot">
+  <button data-go="help" data-t="how"></button>
+  <button data-go="bal" data-t="refunds"></button>
+</nav>
+
+<script>
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp;
+
+// ---- strings (Uzbek: UZ-PROOFREAD) ----
+const T = {
+  uz: {
+    hi: "Salom,", balance: "Balansingiz", topup: "Toʻldirish", free_today: "Bugun bepul",
+    free_previews: "taqdimot namunasi", free_requests: "oddiy soʻrov",
+    sec_slides: "Taqdimotlar", sec_writing: "Yozma ishlar", sec_sheets: "Jadvallar",
+    my_files: "Mening fayllarim", topup_title: "Balansni toʻldirish", bonus: "bonus",
+    pay_note: "Telegram Stars bilan toʻlanadi. Muvaffaqiyatsiz soʻrovlar bepul.",
+    how: "Qanday ishlaydi", refunds: "Toʻlovni qaytarish", free_now: "Bugun bepul", preview_free: "Namuna bepul",
+    no_files: "Bu yerda siz yaratgan taqdimot va fayllar turadi. Bittasini bosib, qayta oling.", start_first: "Birinchi taqdimotni yaratish",
+    tools: {
+      slides: ["Konspektdan slayd", "Konspektingizdan chiroyli .pptx"],
+      outline: ["Taqdimot rejasi", "Har bir slayd uchun reja va savollar"],
+      review: ["Taqdimotni tekshirish", "Kamchiliklar va aniq tavsiyalar"],
+      defense: ["Himoyaga tayyorgarlik", "Oʻqituvchi beradigan savollar"],
+      translate: ["Taqdimotni tarjima qilish", "Dizayn oʻzgarmaydi: uz, ru, en"],
+      paper: ["Referat / kurs ishi shabloni", "Titul, mundarija, boblar, formatlash"],
+      sheet_help: ["Jadval boʻyicha yordam", "Excel formulalari bosqichma-bosqich"],
+      sheet_check: ["Jadvalni tekshirish", "Formulalardagi xatolarni topadi"],
+      template: ["Jadval shabloni", "Tayyor formulali boʻsh .xlsx"],
+    },
+  },
+  ru: {
+    hi: "Привет,", balance: "Твой баланс", topup: "Пополнить", free_today: "Бесплатно сегодня",
+    free_previews: "превью презентации", free_requests: "простой запрос",
+    sec_slides: "Презентации", sec_writing: "Письменные работы", sec_sheets: "Таблицы",
+    my_files: "Мои файлы", topup_title: "Пополнить баланс", bonus: "бонус",
+    pay_note: "Оплата через Telegram Stars. Неудачные запросы бесплатны.",
+    how: "Как это работает", refunds: "Вернуть оплату", free_now: "Бесплатно", preview_free: "Превью бесплатно",
+    no_files: "Здесь будут твои презентации и файлы. Нажми на файл, чтобы получить его снова.", start_first: "Сделать первую презентацию",
+    tools: {
+      slides: ["Конспект → слайды", "Оформленный .pptx из твоего конспекта"],
+      outline: ["План презентации", "Структура и вопросы для каждого слайда"],
+      review: ["Проверить презентацию", "Слабые места и конкретные советы"],
+      defense: ["Подготовка к защите", "Вопросы, которые задаст преподаватель"],
+      translate: ["Перевести презентацию", "Дизайн не меняется: uz, ru, en"],
+      paper: ["Шаблон реферата / курсовой", "Титул, содержание, главы, оформление"],
+      sheet_help: ["Помощь с таблицей", "Формулы Excel по шагам"],
+      sheet_check: ["Проверить таблицу", "Находит ошибки в формулах"],
+      template: ["Шаблон таблицы", "Пустой .xlsx с готовыми формулами"],
+    },
+  },
+  en: {
+    hi: "Hi,", balance: "Your balance", topup: "Top up", free_today: "Free today",
+    free_previews: "deck previews", free_requests: "quick request",
+    sec_slides: "Presentations", sec_writing: "Written work", sec_sheets: "Spreadsheets",
+    my_files: "My files", topup_title: "Top up your balance", bonus: "bonus",
+    pay_note: "Paid with Telegram Stars. Failed requests are free.",
+    how: "How it works", refunds: "Refund a top-up", free_now: "Free today", preview_free: "Free preview",
+    no_files: "Your decks and files will appear here. Tap one to get it again.", start_first: "Make your first deck",
+    tools: {
+      slides: ["Notes to slides", "A designed .pptx from your notes"],
+      outline: ["Presentation outline", "A plan and questions for each slide"],
+      review: ["Review my deck", "Weak spots and concrete fixes"],
+      defense: ["Defense practice", "Questions your teacher may ask"],
+      translate: ["Translate my deck", "Same design, now in uz, ru or en"],
+      paper: ["Essay / course paper template", "Title page, contents, chapters, formatting"],
+      sheet_help: ["Spreadsheet help", "Excel formulas, step by step"],
+      sheet_check: ["Check my spreadsheet", "Finds mistakes in your formulas"],
+      template: ["Spreadsheet template", "An empty .xlsx with formulas ready"],
+    },
+  },
+};
+
+const ICONS = {
+  slides: '<path d="M4 5h16v11H4z"/><path d="M12 16v4M8 20h8"/><path d="M8 9h5M8 12h8"/>',
+  outline: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  review: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/><path d="m8.5 11 2 2 3.5-4"/>',
+  defense: '<path d="M12 3v10"/><rect x="8" y="3" width="8" height="12" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  translate: '<path d="M4 6h9M8.5 4v2c0 4-2 7-5 8.5"/><path d="M6 10c1.5 2 3.5 3.5 6 4.5"/><path d="m13 20 4-9 4 9M14.5 17h5"/>',
+  paper: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 12h7M9 15h7M9 18h4"/>',
+  sheet_help: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/><path d="M14 14h4M16 12v4"/>',
+  sheet_check: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/><path d="m13 15 2 2 3-4"/>',
+  template: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',
+};
+const SECTIONS = [
+  ["sec_slides", ["slides", "outline", "review", "defense", "translate"]],
+  ["sec_writing", ["paper"]],
+  ["sec_sheets", ["sheet_help", "sheet_check", "template"]],
+];
+const CHEAP = new Set(["outline", "sheet_help", "template", "paper"]);
+
+// ---- data from the bot (#d=base64url JSON); a sample when opened outside Telegram ----
+function readData() {
+  const m = location.hash.match(/d=([A-Za-z0-9_-]+)/);
+  if (m) {
+    try {
+      const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+      const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { /* fall through to the sample */ }
+  }
+  return { v: 1, l: "uz", n: "Talaba", bot: "", b: 0, fp: 3, fc: 1, pm: 2, px: 30,
+           pk: [[50, 0], [150, 10], [400, 40]], f: [] };
+}
+const D = readData();
+let lang = ["uz", "ru", "en"].includes(D.l) ? D.l : "uz";
+
+// ---- actions: back to the bot through a deep link ----
+function go(payload) {
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+  const link = `https://t.me/${D.bot}?start=${payload}`;
+  if (tg && D.bot) { tg.openTelegramLink(link); setTimeout(() => tg.close(), 150); }
+  else console.log("deep link:", link);
+}
+
+// ---- rendering ----
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function priceText(key, t) {
+  if (key === "slides") return [D.fp > 0 ? t.preview_free : `${D.pm}+ ⭐`, D.fp > 0];
+  if (CHEAP.has(key)) return [D.fc > 0 ? t.free_now : `${D.pm} ⭐`, D.fc > 0];
+  return [`${D.pm}–${D.px} ⭐`, false];
+}
+
+function render() {
+  const t = T[lang] || T.uz;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(n => { n.textContent = t[n.dataset.t]; });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  document.getElementById("name").textContent = D.n || "";
+  document.getElementById("bal").textContent = D.b;
+  document.getElementById("fp").textContent = D.fp;
+  document.getElementById("fc").textContent = D.fc;
+
+  const tools = document.getElementById("tools");
+  tools.innerHTML = "";
+  for (const [sec, keys] of SECTIONS) {
+    tools.append(el("h2", null, esc(t[sec])));
+    const list = el("div", "list");
+    for (const k of keys) {
+      const [name, desc] = t.tools[k];
+      const [price, isFree] = priceText(k, t);
+      const row = el("button", "tool",
+        `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg></span>
+         <span><span class="tool-name">${esc(name)}</span><br><span class="tool-desc">${esc(desc)}</span></span>
+         <span class="price${isFree ? " free-tag" : ""}">${esc(price)}</span>`);
+      row.addEventListener("click", () => go(`f-${k}`));
+      list.append(row);
+    }
+    tools.append(list);
+  }
+
+  const files = document.getElementById("files");
+  files.innerHTML = "";
+  if (!D.f || !D.f.length) {
+    const box = el("div", "empty", `${esc(t.no_files)} <button>${esc(t.start_first)}</button>`);
+    box.querySelector("button").addEventListener("click", () => go("f-slides"));
+    files.replaceWith(box); box.id = "files";
+  } else {
+    for (const [id, kind, title, date] of D.f) {
+      const card = el("button", "file",
+        `<span class="kind ${esc(kind)}">.${esc(kind)}</span><span class="file-title">${esc(title)}</span><span class="file-date">${esc(date)}</span>`);
+      card.addEventListener("click", () => go(`file-${id}`));
+      files.append(card);
+    }
+  }
+
+  const packs = document.getElementById("packs");
+  packs.innerHTML = "";
+  for (const [stars, bonus] of D.pk || []) {
+    const p = el("button", "pack", `<b>${stars}</b><span>⭐</span>${bonus ? `<em>+${bonus} ${esc(t.bonus)}</em>` : ""}`);
+    p.addEventListener("click", () => go(`buy-${stars}`));
+    packs.append(p);
+  }
+}
+
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.lang === lang) return;
+  lang = b.dataset.lang; render();
+  go(`lang-${lang}`);  // the bot remembers it (and answers in it)
+}));
+
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("bg_color"); } catch (e) {} }
+render();
+</script>
+</body>
+</html>
