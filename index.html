@@ -146,16 +146,24 @@ h2 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8p
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: var(--surface);
   font-size: 14.5px; font-weight: 500; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-/* design gallery: real covers of each mood */
-.gallery { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.gallery::-webkit-scrollbar { display: none; }
-.look { flex: 0 0 172px; scroll-snap-align: start; text-align: left; display: flex; flex-direction: column; gap: 6px; }
-.look img { width: 172px; height: 97px; object-fit: cover; border-radius: 10px; display: block; background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s; }
-.look[aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--accent); }
-.look span { font-size: 14px; font-weight: 600; padding-left: 2px; display: flex; align-items: center; gap: 6px; }
-.look[aria-pressed="true"] span { color: var(--link); }
-.look span svg { width: 16px; height: 16px; }
+/* design picker: the chosen design in the form, all designs in a sheet */
+.look-pick { width: 100%; display: grid; grid-template-columns: 128px 1fr auto; gap: 12px; align-items: center; text-align: left;
+  background: var(--surface); border-radius: var(--r-md); padding: 8px 14px 8px 8px; }
+.look-pick img { width: 128px; height: 72px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 0 0 1px var(--line); }
+.look-pick b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.look-pick small { display: block; font-size: 13px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+.look-pick .chg { color: var(--link); font-weight: 600; font-size: 14.5px; white-space: nowrap; }
+.sheet h4 { font-size: 14px; font-weight: 700; color: var(--muted); margin: 18px 2px 8px; }
+.look-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+.lk { text-align: left; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lk img { width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: cover; border-radius: 10px; display: block;
+  background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.lk.on img { box-shadow: 0 0 0 3px var(--accent); }
+.lk span { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 5px; padding-left: 2px; }
+.lk.on span { color: var(--link); }
+.lk span svg { width: 15px; height: 15px; flex: none; }
+.look-pick.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.look-pick .chg svg { width: 20px; height: 20px; }
 .help-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 12px; margin: 4px 0 18px; }
 .help-list li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; font-size: 15px; }
 .help-list b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13px; }
@@ -310,6 +318,12 @@ const T = {
     full_deck: "Toʻliq taqdimot",
     details: "Titul varaq uchun (ixtiyoriy)", details_ph: "Ism-familiya, guruh, universitet",
     help_title: "Qanday ishlaydi",
+    pick_title: "Dizaynni tanlang", change: "Oʻzgartirish", any_note: "Har safar yangi dizayn", look_note: "Ranglar farq qilishi mumkin",
+    looks: { scholar: "Akademik premium", classic: "Klassik", editorial: "Tahririy", academic: "Akademik", gradient: "Gradiyent",
+      bento: "Bento", glass: "Shisha", wave: "Toʻlqinlar", bigtype: "Yirik shrift", poster: "Poster", editorial_bold: "Yorqin tahririy",
+      intl: "Shveytsar", warm: "Iliq minimalizm", thesis: "Diplom", minimal: "Minimal", magazine: "Jurnal", organic: "Organik",
+      scrapbook: "Skrapbuk", heritage: "Meros", watercolor: "Akvarel", collage: "Kollaj", luxe: "Premium toʻq", night: "Tun",
+      midnight: "Yarim tun" },
     offline_title: "Bot hozir oflayn", offline_note: "Chatda yozganlaringizga bot qaytgach javob beradi.",
     restored: "Saqlanmagan qoralamangiz tiklandi.", clear: "Tozalash", pay_failed: "Toʻlov amalga oshmadi.",
     welcome_btn: "Boshlash",
@@ -389,6 +403,12 @@ const T = {
     full_deck: "Полная презентация",
     details: "Для титульного слайда (необязательно)", details_ph: "ФИО, группа, университет",
     help_title: "Как это работает",
+    pick_title: "Выбери дизайн", change: "Изменить", any_note: "Каждый раз новый дизайн", look_note: "Цвета могут отличаться",
+    looks: { scholar: "Академический премиум", classic: "Классика", editorial: "Редакционный", academic: "Академический",
+      gradient: "Градиент", bento: "Бенто", glass: "Стекло", wave: "Волны", bigtype: "Крупный шрифт", poster: "Постер",
+      editorial_bold: "Смелый редакционный", intl: "Швейцарский", warm: "Тёплый минимализм", thesis: "Диплом", minimal: "Минимализм",
+      magazine: "Журнал", organic: "Органика", scrapbook: "Скрапбук", heritage: "Наследие", watercolor: "Акварель", collage: "Коллаж",
+      luxe: "Премиум тёмный", night: "Ночь", midnight: "Полночь" },
     offline_title: "Бот сейчас офлайн", offline_note: "На сообщения в чате бот ответит, когда вернётся.",
     restored: "Твой несохранённый черновик восстановлен.", clear: "Очистить", pay_failed: "Оплата не прошла.",
     welcome_btn: "Начать",
@@ -468,6 +488,12 @@ const T = {
     full_deck: "Full deck",
     details: "For the title slide (optional)", details_ph: "Full name, group, university",
     help_title: "How it works",
+    pick_title: "Choose a design", change: "Change", any_note: "A fresh design every time", look_note: "Colors can vary",
+    looks: { scholar: "Academic Premium", classic: "Classic", editorial: "Editorial", academic: "Academic", gradient: "Gradient",
+      bento: "Bento", glass: "Glass", wave: "Waves", bigtype: "Big Type", poster: "Poster", editorial_bold: "Bold Editorial",
+      intl: "Swiss", warm: "Warm Minimal", thesis: "Thesis", minimal: "Minimal", magazine: "Magazine", organic: "Organic",
+      scrapbook: "Scrapbook", heritage: "Heritage", watercolor: "Watercolor", collage: "Collage", luxe: "Executive", night: "Night",
+      midnight: "Midnight" },
     offline_title: "The bot is offline right now", offline_note: "Messages you send in the chat get an answer when it's back.",
     restored: "Your unsaved draft is back.", clear: "Clear", pay_failed: "The payment didn't go through.",
     welcome_btn: "Get started",
@@ -565,15 +591,17 @@ const FORMS = {
   sheet_check: { kind: "doc", accept: ".xlsx,image/*", doc: ".xlsx", attach: "attach_xlsx" },
   translate: { kind: "doc", accept: ".pptx", doc: ".pptx", attach: "attach_pptx", only: true },
 };
-const FAMILIES = {  // a three-color swatch hinting at each mood
-  any: "conic-gradient(#e94560, #f5a623, #3fb68b, #3f7fd4, #8a4fd8, #e94560)",
-  classic: "linear-gradient(135deg, #1f2a44 50%, #e9e2cf 50%)",
-  modern: "linear-gradient(135deg, #4f46e5, #06b6d4)",
-  bold: "linear-gradient(135deg, #ff3d2e, #ffb000)",
-  minimal: "linear-gradient(135deg, #ffffff 50%, #222 50%)",
-  creative: "linear-gradient(135deg, #ff5fa2, #ffd23f)",
-  dark: "linear-gradient(135deg, #0d1020 55%, #3f7fd4 55%)",
-};
+// The designs offered, grouped by mood (thumbs/s_<key>.jpg, made by scripts/build_app_thumbs.py).
+const LOOKS = [
+  ["classic", ["scholar", "classic", "editorial", "academic"]],
+  ["modern", ["gradient", "bento", "glass", "wave"]],
+  ["bold", ["bigtype", "poster", "editorial_bold"]],
+  ["minimal", ["intl", "warm", "thesis", "minimal"]],
+  ["creative", ["magazine", "organic", "scrapbook", "heritage", "watercolor", "collage"]],
+  ["dark", ["luxe", "night", "midnight"]],
+];
+const LOOK_KEYS = new Set(LOOKS.flatMap(([, ks]) => ks));
+const lookImg = k => k === "any" ? "thumbs/any.jpg" : `thumbs/s_${k}.jpg`;
 const TARGETS = [["uz", "🇺🇿 Oʻzbekcha"], ["ru", "🇷🇺 Русский"], ["en", "🇬🇧 English"]];
 const PAPER_FIELDS = [["topic", true], ["university"], ["faculty"], ["department"], ["student"], ["group"], ["teacher"], ["city"], ["year"]];
 const MAX_TOTAL = 24 * 1024 * 1024, MAX_IMAGES = 20, MAX_TEXT = 50000;
@@ -815,7 +843,7 @@ async function refresh() {
 }
 
 // ---------------- a tool's form ----------------
-const F = { tool: null, files: [], family: "any", target: "", ptype: "referat", paper: {}, text: "", subtitle: "",
+const F = { tool: null, files: [], look: "any", target: "", ptype: "referat", paper: {}, text: "", subtitle: "",
             restored: false };
 
 const DRAFT_DAYS = 7;
@@ -828,12 +856,12 @@ function saveDraft() {  // what the student typed survives closing the app (phot
     const typed = F.text.trim() || (F.subtitle || "").trim()
       || Object.entries(F.paper).some(([k, v]) => k !== "year" && (v || "").trim());
     if (!typed) return store.del(draftKey(F.tool));
-    store.set(draftKey(F.tool), { text: F.text, subtitle: F.subtitle, family: F.family, target: F.target,
+    store.set(draftKey(F.tool), { text: F.text, subtitle: F.subtitle, look: F.look, target: F.target,
                                   ptype: F.ptype, paper: F.paper, at: Date.now() });
   }, 400);
 }
 function freshForm(k) {
-  Object.assign(F, { tool: k, files: [], text: "", target: "", family: "any", subtitle: "", ptype: "referat", paper: {},
+  Object.assign(F, { tool: k, files: [], text: "", target: "", look: "any", subtitle: "", ptype: "referat", paper: {},
                      restored: false });
 }
 
@@ -844,7 +872,8 @@ function openTool(k) {
     freshForm(k);
     const d = store.get(draftKey(k));
     if (d && Date.now() - (d.at || 0) < DRAFT_DAYS * 864e5) {
-      Object.assign(F, { text: d.text || "", subtitle: d.subtitle || "", family: d.family || "any", target: d.target || "",
+      Object.assign(F, { text: d.text || "", subtitle: d.subtitle || "", look: LOOK_KEYS.has(d.look) ? d.look : "any",
+                         target: d.target || "",
                          ptype: d.ptype || "referat", paper: d.paper || {}, restored: true });
     }
   }
@@ -876,7 +905,7 @@ function renderTool() {
     <p class="err" id="formErr" role="alert"></p>
     <div class="bar"><button class="primary" id="contBtn">${esc(s.cont)}</button></div>`;
   const body = $("formBody");
-  if (k === "slides") body.append(galleryField());
+  if (k === "slides") body.append(designField());
   if (k === "translate") body.append(chipField(s.target, TARGETS.map(([c, l]) => [c, l]), () => F.target, x => F.target = x));
   if (cfg.kind === "notes") {
     const f = el("div", "field");
@@ -909,20 +938,33 @@ function renderTool() {
   if (clr) clr.addEventListener("click", () => { store.del(draftKey(k)); freshForm(k); renderTool(); baseMain(); });
 }
 
-function galleryField() {
-  const s = t();
+function designField() {  // the chosen design, big enough to see; tap to choose another
+  const s = t(), k = F.look;
   const f = el("div", "field");
-  f.innerHTML = `<span class="label">${esc(s.design)}</span><div class="gallery" role="group" aria-label="${esc(s.design)}"></div>`;
-  const box = f.querySelector(".gallery");
-  for (const fam of Object.keys(FAMILIES)) {
-    const b = el("button", "look", `<img src="thumbs/${fam}.jpg" alt="" loading="lazy" width="172" height="97">
-      <span>${F.family === fam ? svg(I_OK, 2.6) : ""}${esc(s.fam[fam])}</span>`);
-    b.type = "button";
-    b.setAttribute("aria-pressed", String(F.family === fam));
-    b.addEventListener("click", () => { F.family = fam; haptic("soft"); saveDraft(); const keep = box.scrollLeft; f.replaceWith(galleryField()); document.querySelector(".gallery").scrollLeft = keep; });
-    box.append(b);
-  }
+  f.id = "designField";
+  f.innerHTML = `<span class="label">${esc(s.design)}</span>
+    <button type="button" class="look-pick"><img src="${lookImg(k)}" alt="" width="128" height="72">
+      <span><b>${esc(k === "any" ? s.fam.any : s.looks[k])}</b><small>${esc(k === "any" ? s.any_note : s.look_note)}</small></span>
+      <span class="chg">${esc(s.change)}</span></button>`;
+  f.querySelector("button").addEventListener("click", () => { haptic(); designSheet(); });
   return f;
+}
+
+function designSheet() {
+  const s = t();
+  const card = k => `<button type="button" class="lk${F.look === k ? " on" : ""}" data-look="${k}">
+      <img src="${lookImg(k)}" alt="" loading="lazy"><span>${F.look === k ? svg(I_OK, 2.6) : ""}${esc(k === "any" ? s.fam.any : s.looks[k])}</span></button>`;
+  const sh = showSheet(`<h3>${esc(s.pick_title)}</h3>
+    <button type="button" class="look-pick${F.look === "any" ? " on" : ""}" data-look="any"><img src="${lookImg("any")}" alt="" width="128" height="72">
+      <span><b>${esc(s.fam.any)}</b><small>${esc(s.any_note)}</small></span><span class="chg">${F.look === "any" ? svg(I_OK, 2.6) : ""}</span></button>
+    ${LOOKS.map(([mood, ks]) => `<h4>${esc(s.fam[mood])}</h4><div class="look-grid">${ks.map(k => card(k)).join("")}</div>`).join("")}`);
+  sh.querySelectorAll("[data-look]").forEach(b => b.addEventListener("click", () => {
+    F.look = b.dataset.look; haptic("soft"); saveDraft();
+    hideSheet();
+    const old = $("designField"); if (old) old.replaceWith(designField());
+  }));
+  const on = sh.querySelector(".lk.on");
+  if (on && F.look !== "any") requestAnimationFrame(() => on.scrollIntoView({ block: "center" }));
 }
 
 function chipField(label, items, get, set) {
@@ -1029,7 +1071,7 @@ function buildForm() {
   const form = new FormData();
   form.append("feature", k);
   const opts = {};
-  if (k === "slides") { opts.family = F.family; if ((F.subtitle || "").trim()) opts.subtitle = F.subtitle.trim(); }
+  if (k === "slides") { if (LOOK_KEYS.has(F.look)) opts.style = F.look; else opts.family = "any"; if ((F.subtitle || "").trim()) opts.subtitle = F.subtitle.trim(); }
   if (k === "translate") opts.target = F.target;
   form.append("opts", JSON.stringify(opts));
   let text = cfg.kind === "notes" ? F.text : "";
