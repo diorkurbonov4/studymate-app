@@ -60,7 +60,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     linear-gradient(135deg, var(--pass-a), var(--pass-b));
 }
 .pass { animation: issue .5s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes issue { from { transform: translateY(10px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes issue { from { transform: translateY(10px) scale(.98); } to { transform: none; } }  /* never starts invisible */
 .pass-main { padding: 20px 18px 18px 20px; min-width: 0; }
 .pass-label { font-size: 13px; opacity: .78; }
 .stars { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 14px; }
@@ -161,6 +161,22 @@ h2 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8p
 .help-list b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13px; }
 .tip { font-size: 14.5px; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; min-height: 64px; transition: opacity .3s; }
 .tip small { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 2px; }
+body.locked { overflow: hidden; }
+.banner { display: flex; gap: 12px; align-items: center; border-radius: var(--r-md); padding: 12px 14px; margin-bottom: 14px;
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
+.banner b { display: block; font-size: 15px; }
+.banner span { font-size: 13.5px; color: var(--muted); }
+.banner button { margin-left: auto; font-weight: 700; color: var(--link); white-space: nowrap; padding: 6px 2px; }
+.price-pill { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: var(--surface); color: var(--muted); }
+.price-pill.free-tag { color: var(--link); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.count.over { color: var(--danger); font-weight: 600; }
+.restored { display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: var(--muted); margin: -8px 2px 14px; }
+.restored button { color: var(--link); font-weight: 600; }
+.native .bar { display: none; }
+.native .view { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.progress.det i { animation: none; width: 3%; transition: width .9s linear; }
+.sheet:focus { outline: none; }
 .sw { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
 textarea, .input {
   width: 100%; border: 0; border-radius: var(--r-md); background: var(--surface); padding: 12px 14px; font-size: 16px;
@@ -231,6 +247,7 @@ textarea { min-height: 168px; }
     </div>
   </header>
 
+  <div id="offlineSlot"></div>
   <section class="pass" aria-label="Balance">
     <div class="pass-main">
       <p class="pass-label" data-t="balance"></p>
@@ -258,13 +275,12 @@ textarea { min-height: 168px; }
     <button data-go="help" data-t="how"></button>
     <button data-go="bal" data-t="refunds"></button>
   </nav>
-  <p class="offline" id="offline" hidden data-t="offline"></p>
 </div>
 
 <div id="toolView" class="view" hidden></div>
 
 <div class="scrim" id="scrim"></div>
-<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-live="polite"></section>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-live="polite" tabindex="-1"></section>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -294,6 +310,9 @@ const T = {
     full_deck: "Toʻliq taqdimot",
     details: "Titul varaq uchun (ixtiyoriy)", details_ph: "Ism-familiya, guruh, universitet",
     help_title: "Qanday ishlaydi",
+    offline_title: "Bot hozir oflayn", offline_note: "Chatda yozganlaringizga bot qaytgach javob beradi.",
+    restored: "Saqlanmagan qoralamangiz tiklandi.", clear: "Tozalash", pay_failed: "Toʻlov amalga oshmadi.",
+    welcome_btn: "Boshlash",
     help: ["Oʻz konspektingiz, faylingiz yoki rasmingizni yuborasiz: tayyor ish emas, oʻz ishingizga yordam olasiz.",
            "Har kuni bir nechta soʻrov bepul. Keyin narx boshlashdan oldin koʻrsatiladi.",
            "Yulduzlar faqat natija tayyor boʻlsa yechiladi. Xato boʻlsa, hech narsa yechilmaydi.",
@@ -346,6 +365,7 @@ const T = {
       nothing: "Botga biroz koʻproq maʼlumot kerak: chatdagi javobini oʻqing.",
       auth: "Ilovani yopib, qayta oching.", network: "Bot bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring.",
       generic: "Nimadir xato ketdi. Hech narsa yechilmadi. Qayta urinib koʻring.",
+      slow_down: "Soʻrovlar juda tez. Bir daqiqadan soʻng urinib koʻring.",
     },
   },
   ru: {
@@ -369,6 +389,9 @@ const T = {
     full_deck: "Полная презентация",
     details: "Для титульного слайда (необязательно)", details_ph: "ФИО, группа, университет",
     help_title: "Как это работает",
+    offline_title: "Бот сейчас офлайн", offline_note: "На сообщения в чате бот ответит, когда вернётся.",
+    restored: "Твой несохранённый черновик восстановлен.", clear: "Очистить", pay_failed: "Оплата не прошла.",
+    welcome_btn: "Начать",
     help: ["Ты отправляешь свой конспект, файл или фото: это помощь с твоей работой, а не готовая работа.",
            "Несколько запросов в день бесплатно. Дальше цена показывается до начала.",
            "Звёзды списываются, только когда результат готов. Ошибка — ничего не списано.",
@@ -421,6 +444,7 @@ const T = {
       nothing: "Боту нужно чуть больше информации: прочитай его ответ в чате.",
       auth: "Закрой и снова открой приложение.", network: "Нет связи с ботом. Проверь интернет и попробуй ещё раз.",
       generic: "Что-то пошло не так. Ничего не списано. Попробуй ещё раз.",
+      slow_down: "Слишком много запросов. Попробуй через минуту.",
     },
   },
   en: {
@@ -444,6 +468,9 @@ const T = {
     full_deck: "Full deck",
     details: "For the title slide (optional)", details_ph: "Full name, group, university",
     help_title: "How it works",
+    offline_title: "The bot is offline right now", offline_note: "Messages you send in the chat get an answer when it's back.",
+    restored: "Your unsaved draft is back.", clear: "Clear", pay_failed: "The payment didn't go through.",
+    welcome_btn: "Get started",
     help: ["You send your own notes, file or photos: you get help with your work, not finished work.",
            "A few requests a day are free. After that, the price is shown before anything starts.",
            "Stars are taken only when the result is ready. If something fails, nothing is charged.",
@@ -496,6 +523,7 @@ const T = {
       nothing: "The bot needs a bit more from you: read its reply in the chat.",
       auth: "Close the app and open it again.", network: "No connection to the bot. Check the internet and try again.",
       generic: "Something went wrong. Nothing was charged. Try again.",
+      slow_down: "Too many requests. Try again in a minute.",
     },
   },
 };
@@ -569,6 +597,7 @@ const t = () => T[lang] || T.uz;
 const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 // In-app actions need the bot's API (its address comes in the data) and Telegram's signed initData.
 let API = !!(tg && tg.initData);  // the address may still be found in api.json
+let OFFLINE = false;  // tried, and the bot did not answer
 
 // ---------------- the bot's API ----------------
 class ApiError extends Error { constructor(key, body) { super(key); this.key = key; this.body = body || {}; } }
@@ -617,6 +646,45 @@ function go(payload) {
 function haptic(kind = "light") { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(kind); } catch (e) {} }
 function notify(kind) { try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind); } catch (e) {} }
 
+// ---------------- Telegram-native bits ----------------
+const atLeast = v => { try { return !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast(v)); } catch (e) { return false; } };
+// Telegram's own bottom button: native look, stays above the keyboard, shows a spinner. In-page buttons outside Telegram.
+const MB = tg && tg.initData && tg.MainButton && atLeast("6.1") ? tg.MainButton : null;
+if (MB) document.documentElement.classList.add("native");
+let mainHandler = null;
+function setMain(text, handler) {
+  if (!MB) return;
+  if (mainHandler) MB.offClick(mainHandler);
+  mainHandler = null;
+  MB.hideProgress();
+  if (!text) { MB.hide(); return; }
+  mainHandler = () => { if (MB.isActive) handler(); };
+  MB.setParams({ text, is_active: true, is_visible: true });
+  MB.onClick(mainHandler);
+}
+function mainBusy(on) {
+  if (!MB) return;
+  if (on) { MB.showProgress(false); MB.disable(); } else { MB.hideProgress(); MB.enable(); }
+}
+// The main action of a sheet: Telegram's bottom button when there is one, else the in-page button with that id.
+function bindPrimary(sh, id, text, handler) {
+  const b = sh.querySelector("#" + id);
+  if (MB) { if (b) b.remove(); setMain(text, handler); }
+  else if (b) b.addEventListener("click", handler);
+}
+function baseMain() {  // the screen under the sheets
+  if (!$("toolView").hidden && F.tool) setMain(t().cont, prepare); else setMain(null);
+}
+function swipes(on) {  // a swipe down closes the app: not while the student scrolls a form or a sheet
+  if (!atLeast("7.7")) return;
+  try { on ? tg.enableVerticalSwipes() : tg.disableVerticalSwipes(); } catch (e) {}
+}
+const store = {  // per-device conveniences only; the app works without them
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
 // ---------------- helpers ----------------
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -645,7 +713,12 @@ function renderHome() {
   $("bal").textContent = D.b;
   $("fp").textContent = D.fp;
   $("fc").textContent = D.fc;
-  $("offline").hidden = API || !D.api;
+  const off = $("offlineSlot"); off.innerHTML = "";
+  if (OFFLINE) {
+    const b = el("div", "banner", `<span><b>${esc(s.offline_title)}</b><span>${esc(s.offline_note)}</span></span><button type="button">${esc(s.try_again)}</button>`);
+    b.querySelector("button").addEventListener("click", () => { haptic(); API = !!(tg && tg.initData); OFFLINE = false; renderHome(); boot(); });
+    off.append(b);
+  }
 
   const slot = $("draftSlot"); slot.innerHTML = "";
   if (API && D.draft) {
@@ -716,7 +789,8 @@ async function buy(stars, after) {
   catch (e) { return toast(errText(e.key)); }
   const before = D.b;
   tg.openInvoice(link, async status => {
-    if (status !== "paid") return;
+    if (status === "failed") { notify("error"); return toast(t().pay_failed); }
+    if (status !== "paid") return;  // cancelled: nothing to do
     toast(t().waiting_pay);
     // The bot credits the balance when Telegram confirms the payment: wait for it.
     for (let i = 0; i < 15; i++) {
@@ -741,20 +815,51 @@ async function refresh() {
 }
 
 // ---------------- a tool's form ----------------
-const F = { tool: null, files: [], family: "any", target: "", ptype: "referat", paper: {}, text: "", subtitle: "" };
+const F = { tool: null, files: [], family: "any", target: "", ptype: "referat", paper: {}, text: "", subtitle: "",
+            restored: false };
+
+const DRAFT_DAYS = 7;
+const draftKey = k => `sm:draft:${k}`;
+let saveTimer;
+function saveDraft() {  // what the student typed survives closing the app (photos and files do not)
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (!F.tool) return;
+    const typed = F.text.trim() || (F.subtitle || "").trim()
+      || Object.entries(F.paper).some(([k, v]) => k !== "year" && (v || "").trim());
+    if (!typed) return store.del(draftKey(F.tool));
+    store.set(draftKey(F.tool), { text: F.text, subtitle: F.subtitle, family: F.family, target: F.target,
+                                  ptype: F.ptype, paper: F.paper, at: Date.now() });
+  }, 400);
+}
+function freshForm(k) {
+  Object.assign(F, { tool: k, files: [], text: "", target: "", family: "any", subtitle: "", ptype: "referat", paper: {},
+                     restored: false });
+}
 
 function openTool(k) {
   if (!API) return go(`f-${k}`);
   haptic();
-  if (F.tool !== k) Object.assign(F, { tool: k, files: [], text: "", target: "", family: "any" });
+  if (F.tool !== k) {
+    freshForm(k);
+    const d = store.get(draftKey(k));
+    if (d && Date.now() - (d.at || 0) < DRAFT_DAYS * 864e5) {
+      Object.assign(F, { text: d.text || "", subtitle: d.subtitle || "", family: d.family || "any", target: d.target || "",
+                         ptype: d.ptype || "referat", paper: d.paper || {}, restored: true });
+    }
+  }
   renderTool();
   $("home").hidden = true; $("toolView").hidden = false;
   window.scrollTo(0, 0);
-  if (tg && tg.BackButton) { tg.BackButton.show(); }
+  if (tg && tg.BackButton) tg.BackButton.show();
+  swipes(false);
+  baseMain();
 }
 function closeTool() {
   $("toolView").hidden = true; $("home").hidden = false;
   if (tg && tg.BackButton) tg.BackButton.hide();
+  swipes(true);
+  setMain(null);
 }
 
 function renderTool() {
@@ -763,8 +868,10 @@ function renderTool() {
   const v = $("toolView");
   v.innerHTML = `
     ${tg && tg.initData && tg.BackButton ? "" : `<button class="back" id="backBtn">${svg(I_BACK, 2.2)}${esc(s.back)}</button>`}
-    <div class="tool-head"><span class="ico">${svg(ICONS[k])}</span><div><h1>${esc(name)}</h1><p>${esc(desc)}</p></div></div>
+    <div class="tool-head"><span class="ico">${svg(ICONS[k])}</span><div><h1>${esc(name)}</h1><p>${esc(desc)}</p>
+      <span class="price-pill${priceText(k)[1] ? " free-tag" : ""}">${esc(priceText(k)[0])}</span></div></div>
     <p class="hint">${esc(s.hints[k])}</p>
+    ${F.restored ? `<p class="restored">${esc(s.restored)} <button type="button" id="clearDraft">${esc(s.clear)}</button></p>` : ""}
     <div id="formBody"></div>
     <p class="err" id="formErr" role="alert"></p>
     <div class="bar"><button class="primary" id="contBtn">${esc(s.cont)}</button></div>`;
@@ -777,8 +884,14 @@ function renderTool() {
     body.append(f);
     const ta = f.querySelector("textarea");
     ta.value = F.text;
-    const upd = () => { F.text = ta.value; $("count").textContent = ta.value.length ? ta.value.length.toLocaleString() : ""; };
-    ta.addEventListener("input", upd); upd();
+    const mx = D.mx || 25000;
+    const upd = () => {
+      F.text = ta.value;
+      const n = ta.value.length, c = $("count");
+      c.textContent = n ? `${n.toLocaleString()} / ${mx.toLocaleString()}` : "";
+      c.classList.toggle("over", n > mx);
+    };
+    ta.addEventListener("input", () => { upd(); saveDraft(); }); upd();
   }
   if (cfg.kind === "paper") body.append(paperFields());
   if (cfg.accept) body.append(attachField(cfg));
@@ -787,11 +900,13 @@ function renderTool() {
     f.innerHTML = `<span class="label">${esc(s.details)}</span><input class="input" maxlength="100" autocomplete="off" placeholder="${esc(s.details_ph)}">`;
     const inp = f.querySelector("input");
     inp.value = F.subtitle || "";
-    inp.addEventListener("input", () => { F.subtitle = inp.value; });
+    inp.addEventListener("input", () => { F.subtitle = inp.value; saveDraft(); });
     body.append(f);
   }
   const back = $("backBtn"); if (back) back.addEventListener("click", closeTool);
   $("contBtn").addEventListener("click", prepare);
+  const clr = $("clearDraft");
+  if (clr) clr.addEventListener("click", () => { store.del(draftKey(k)); freshForm(k); renderTool(); baseMain(); });
 }
 
 function galleryField() {
@@ -804,7 +919,7 @@ function galleryField() {
       <span>${F.family === fam ? svg(I_OK, 2.6) : ""}${esc(s.fam[fam])}</span>`);
     b.type = "button";
     b.setAttribute("aria-pressed", String(F.family === fam));
-    b.addEventListener("click", () => { F.family = fam; haptic("soft"); const keep = box.scrollLeft; f.replaceWith(galleryField()); document.querySelector(".gallery").scrollLeft = keep; });
+    b.addEventListener("click", () => { F.family = fam; haptic("soft"); saveDraft(); const keep = box.scrollLeft; f.replaceWith(galleryField()); document.querySelector(".gallery").scrollLeft = keep; });
     box.append(b);
   }
   return f;
@@ -818,7 +933,7 @@ function chipField(label, items, get, set) {
     const c = el("button", "chip", `${sw ? `<span class="sw" style="background:${sw}"></span>` : ""}${esc(text)}`);
     c.setAttribute("aria-pressed", String(get() === val));
     c.addEventListener("click", () => {
-      set(val); haptic("soft");
+      set(val); haptic("soft"); saveDraft();
       box.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", "false"));
       c.setAttribute("aria-pressed", "true");
     });
@@ -838,7 +953,7 @@ function paperFields() {
     const inp = box.querySelector("input");
     inp.value = F.paper[key] || (key === "year" ? String(new Date().getFullYear()) : "");
     F.paper[key] = inp.value;
-    inp.addEventListener("input", () => { F.paper[key] = inp.value; });
+    inp.addEventListener("input", () => { F.paper[key] = inp.value; saveDraft(); });
     g.append(box);
   }
   wrap.append(g);
@@ -940,9 +1055,11 @@ function validate() {
 async function prepare() {
   const errBox = $("formErr");
   const bad = validate();
-  if (bad) { errBox.textContent = errText(bad); notify("error"); return; }
+  if (bad) { errBox.textContent = errText(bad); notify("error"); errBox.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   errBox.textContent = "";
-  const btn = $("contBtn"); btn.disabled = true;
+  const btn = $("contBtn");
+  if (btn.disabled) return;
+  btn.disabled = true; mainBusy(true);
   try {
     const r = await api("/api/prepare", { method: "POST", form: buildForm(), timeout: 120000 });
     D.b = r.balance;
@@ -950,7 +1067,8 @@ async function prepare() {
     else confirmSheet(r);
   } catch (e) {
     errBox.textContent = errText(e.key); notify("error");
-  } finally { btn.disabled = false; }
+    errBox.scrollIntoView({ block: "center", behavior: "smooth" });
+  } finally { btn.disabled = false; mainBusy(false); }
 }
 
 // ---------------- the sheet: price -> progress -> result ----------------
@@ -960,13 +1078,21 @@ function showSheet(html, { locked = false } = {}) {
   sh.innerHTML = `<div class="grab"></div>` + html;
   sheetLocked = locked;
   $("scrim").classList.add("on"); sh.classList.add("on");
+  document.body.classList.add("locked");
   if (tg && tg.BackButton) tg.BackButton.show();
+  swipes(false);
+  setMain(null);  // each sheet binds its own main action
+  sh.scrollTop = 0;
+  sh.focus({ preventScroll: true });
   return sh;
 }
 function hideSheet() {
   if (sheetLocked) return;
   $("scrim").classList.remove("on"); $("sheet").classList.remove("on");
+  document.body.classList.remove("locked");
   if (tg && tg.BackButton && $("toolView").hidden) tg.BackButton.hide();
+  if ($("toolView").hidden) swipes(true);
+  baseMain();
 }
 const sheetOpen = () => $("sheet").classList.contains("on");
 $("scrim").addEventListener("click", hideSheet);
@@ -983,10 +1109,14 @@ function confirmSheet(r) {
   const sh = showSheet(`${ticket(name, big, stub[0], stub[1])}
     <p class="sub">${esc(s.charged_note)}${r.cut ? " " + esc(s.cut) : ""}</p>
     <button class="primary" id="goBtn">${esc(r.free ? s.start_free : fmt(s.start_paid, { p: r.price }))}</button>`);
-  sh.querySelector("#goBtn").addEventListener("click", async e => {
-    e.target.disabled = true;
-    try { const j = await api("/api/run", { method: "POST" }); haptic("medium"); track(j.job, name, "run"); }
+  let busy = false;
+  bindPrimary(sh, "goBtn", r.free ? s.start_free : fmt(s.start_paid, { p: r.price }), async () => {
+    if (busy) return;
+    busy = true; mainBusy(true);
+    const b = sh.querySelector("#goBtn"); if (b) b.disabled = true;
+    try { const j = await api("/api/run", { method: "POST" }); haptic("medium"); track(j.job, name, "run", F.tool); }
     catch (err) { errorSheet(err.key, () => confirmSheet(r)); }
+    finally { busy = false; mainBusy(false); }
   });
 }
 
@@ -1006,12 +1136,16 @@ function plainTopupSheet() {
   renderPacks(sh.querySelector("#sheetPacks"), 0, null);
 }
 
+// Typical seconds per tool: the bar eases toward 92% over that time, so it moves like real progress.
+const EXPECT = { slides: 55, outline: 25, review: 35, defense: 35, translate: 75, paper: 30, sheet_help: 25,
+                 sheet_check: 35, template: 25, unlock: 60 };
 let tracking = null;
-async function track(job, what, kind) {
+async function track(job, what, kind, tool) {
   const s = t();
   const started = Date.now();
+  const expect = EXPECT[kind === "unlock" ? "unlock" : tool] || 45;
   tracking = job;
-  showSheet(`${ticket(what, esc(s.working), `<span id="secs">0</span>`, s.sec, `<div class="progress"><i></i></div>`, true)}
+  showSheet(`${ticket(what, esc(s.working), `<span id="secs">0</span>`, s.sec, `<div class="progress det"><i id="bar"></i></div>`, true)}
     <p class="sub">${esc(s.working_note)}</p>
     <p class="tip" id="tip"><small>${esc(s.tip_label)}</small><span>${esc(s.tips[0])}</span></p>
     <button class="secondary" id="closeApp">${esc(s.open_chat)}</button>`, { locked: true });
@@ -1023,7 +1157,11 @@ async function track(job, what, kind) {
     setTimeout(() => { n.lastElementChild.textContent = s.tips[tipNo]; n.style.opacity = 1; }, 300);
   }, 7000);
   $("closeApp").addEventListener("click", () => tg.close());
-  const tick = setInterval(() => { const n = $("secs"); if (n) n.textContent = Math.round((Date.now() - started) / 1000); }, 1000);
+  const tick = setInterval(() => {
+    const sec = (Date.now() - started) / 1000;
+    const n = $("secs"); if (n) n.textContent = Math.round(sec);
+    const bar = $("bar"); if (bar) bar.style.width = `${Math.max(3, 92 * (1 - Math.exp(-sec / expect)))}%`;
+  }, 1000);
   let r, misses = 0;
   while (tracking === job) {
     await sleep(1600);
@@ -1033,12 +1171,15 @@ async function track(job, what, kind) {
   }
   clearInterval(tick);
   clearInterval(tipTimer);
+  if (tracking !== job || !r) return;  // replaced by another job
+  tracking = null;
   sheetLocked = false;
   if (typeof r.balance === "number") D.b = r.balance;
   if ("draft" in r) D.draft = r.draft;
   refresh();
   if (r.status === "done") {
     notify("success");
+    if (kind === "run" && tool) store.del(draftKey(tool));  // done: the draft is no longer needed
     if (kind === "run" && F.tool === "slides" && r.draft) return unlockSheet(true);
     return doneSheet(what);
   }
@@ -1054,7 +1195,7 @@ function doneSheet(what) {
     <p class="sub">${esc(s.done_note)}</p>
     <button class="primary" id="chatBtn">${esc(s.open_chat)}</button>
     <button class="secondary" id="toolsBtn">${esc(s.to_tools)}</button>`);
-  sh.querySelector("#chatBtn").addEventListener("click", () => tg.close());
+  bindPrimary(sh, "chatBtn", s.open_chat, () => tg.close());
   sh.querySelector("#toolsBtn").addEventListener("click", () => { F.tool = null; hideSheet(); closeTool(); });
 }
 
@@ -1067,11 +1208,15 @@ function unlockSheet(justMade = false) {
     <button class="primary" id="unlockBtn">${esc(fmt(s.unlock_btn, { p: d.price }))}</button>
     <button class="secondary" id="laterBtn">${esc(justMade ? s.open_chat : s.close)}</button>`);
   sh.querySelector("#laterBtn").addEventListener("click", () => justMade ? tg.close() : hideSheet());
-  sh.querySelector("#unlockBtn").addEventListener("click", async e => {
+  let busy = false;
+  bindPrimary(sh, "unlockBtn", fmt(s.unlock_btn, { p: d.price }), async () => {
     if (D.b < d.price) return topupSheet(d.price, () => unlockSheet());
-    e.target.disabled = true;
+    if (busy) return;
+    busy = true; mainBusy(true);
+    const b = sh.querySelector("#unlockBtn"); if (b) b.disabled = true;
     try { const j = await api("/api/unlock", { method: "POST" }); haptic("medium"); track(j.job, s.full_deck, "unlock"); }
     catch (err) { errorSheet(err.key, () => unlockSheet()); }
+    finally { busy = false; mainBusy(false); }
   });
 }
 
@@ -1081,7 +1226,7 @@ function errorSheet(key, retry) {
     ${retry ? `<button class="primary" id="retryBtn">${esc(s.try_again)}</button>` : ""}
     ${["nothing", "ai_refusal"].includes(key) ? `<button class="secondary" id="chatBtn">${esc(s.open_chat)}</button>` : ""}
     <button class="secondary" id="closeBtn">${esc(s.close)}</button>`);
-  const rb = sh.querySelector("#retryBtn"); if (rb) rb.addEventListener("click", retry);
+  if (retry) bindPrimary(sh, "retryBtn", s.try_again, retry);
   const cb = sh.querySelector("#chatBtn"); if (cb) cb.addEventListener("click", () => tg.close());
   sh.querySelector("#closeBtn").addEventListener("click", hideSheet);
 }
@@ -1093,24 +1238,29 @@ document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", 
   go(b.dataset.go);
 }));
 
-function helpSheet() {
+function helpSheet(first = false) {
   const s = t();
   const sh = showSheet(`<h3>${esc(s.help_title)}</h3>
     <ol class="help-list">${s.help.map((x, i) => `<li><b>${i + 1}</b><span>${esc(x)}</span></li>`).join("")}</ol>
-    <button class="secondary" id="closeBtn">${esc(s.close)}</button>`);
-  sh.querySelector("#closeBtn").addEventListener("click", hideSheet);
+    ${first ? `<button class="primary" id="welcomeBtn">${esc(s.welcome_btn)}</button>`
+            : `<button class="secondary" id="closeBtn">${esc(s.close)}</button>`}`);
+  if (first) bindPrimary(sh, "welcomeBtn", s.welcome_btn, () => { haptic(); hideSheet(); });
+  else sh.querySelector("#closeBtn").addEventListener("click", hideSheet);
 }
 $("topupBtn").addEventListener("click", plainTopupSheet);
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.lang === lang) return;
   lang = b.dataset.lang; langChanged = true; renderHome();
   if (!$("toolView").hidden) renderTool();
+  if (!sheetOpen()) baseMain();
   if (API) api("/api/lang", { method: "POST", json: { lang } }).catch(() => {});
   else go(`lang-${lang}`);  // the bot remembers it (and answers in it)
 }));
 if (tg) {
   tg.ready(); tg.expand();
   try { tg.setHeaderColor("bg_color"); } catch (e) {}
+  try { if (atLeast("6.1")) tg.setBackgroundColor("bg_color"); } catch (e) {}
+  try { if (atLeast("7.10")) tg.setBottomBarColor("bg_color"); } catch (e) {}
   if (tg.BackButton) tg.BackButton.onClick(() => {
     if (sheetOpen()) { if (!sheetLocked) hideSheet(); return; }
     closeTool();
@@ -1118,18 +1268,23 @@ if (tg) {
 }
 renderHome();
 
-(async () => {
+async function boot() {
   if (!API) return;
-  if (!D.api && !(await rediscover())) { API = false; renderHome(); return; }
+  if (!D.api && !(await rediscover())) { API = false; OFFLINE = true; renderHome(); return; }
   try {
-    const d = await api("/api/state", { timeout: 7000 });
+    const d = await api("/api/state", { timeout: 8000 });
     Object.assign(D, d);
+    if (d.l && !langChanged) lang = d.l;
     renderHome();
     if (d.job) track(d.job, "StudyMate", "run");  // a request started earlier is still running
+    else if (!store.get("sm:seen")) { store.set("sm:seen", 1); helpSheet(true); }  // first visit: how it works
   } catch (e) {
-    if (e.key === "network") { API = false; renderHome(); }  // the laptop is off: the chat still works
+    if (e.key === "network") { API = false; OFFLINE = true; renderHome(); }  // the laptop is off: the chat still works
   }
-})();
+}
+boot();
+// Back from the chat (paid, got a file...): fresh balance and files.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && API && !tracking) refresh(); });
 </script>
 </body>
 </html>
