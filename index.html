@@ -319,7 +319,7 @@ const T = {
     details: "Titul varaq uchun (ixtiyoriy)", details_ph: "Ism-familiya, guruh, universitet",
     help_title: "Qanday ishlaydi",
     pick_title: "Dizaynni tanlang", change: "Oʻzgartirish", any_note: "Har safar yangi dizayn", look_note: "Ranglar farq qilishi mumkin",
-    looks: { scholar: "Akademik premium", classic: "Klassik", editorial: "Tahririy", academic: "Akademik", gradient: "Gradiyent",
+    looks: { doodle: "Dudl", whiteboard: "Oq doska", pop3d: "3D pop", duotone: "Ikki rangli bento", scholar: "Akademik premium", classic: "Klassik", editorial: "Tahririy", academic: "Akademik", gradient: "Gradiyent",
       bento: "Bento", glass: "Shisha", wave: "Toʻlqinlar", bigtype: "Yirik shrift", poster: "Poster", editorial_bold: "Yorqin tahririy",
       intl: "Shveytsar", warm: "Iliq minimalizm", thesis: "Diplom", minimal: "Minimal", magazine: "Jurnal", organic: "Organik",
       scrapbook: "Skrapbuk", heritage: "Meros", watercolor: "Akvarel", collage: "Kollaj", luxe: "Premium toʻq", night: "Tun",
@@ -404,7 +404,7 @@ const T = {
     details: "Для титульного слайда (необязательно)", details_ph: "ФИО, группа, университет",
     help_title: "Как это работает",
     pick_title: "Выбери дизайн", change: "Изменить", any_note: "Каждый раз новый дизайн", look_note: "Цвета могут отличаться",
-    looks: { scholar: "Академический премиум", classic: "Классика", editorial: "Редакционный", academic: "Академический",
+    looks: { doodle: "Дудлы", whiteboard: "Маркерная доска", pop3d: "3D-поп", duotone: "Двухцветное бенто", scholar: "Академический премиум", classic: "Классика", editorial: "Редакционный", academic: "Академический",
       gradient: "Градиент", bento: "Бенто", glass: "Стекло", wave: "Волны", bigtype: "Крупный шрифт", poster: "Постер",
       editorial_bold: "Смелый редакционный", intl: "Швейцарский", warm: "Тёплый минимализм", thesis: "Диплом", minimal: "Минимализм",
       magazine: "Журнал", organic: "Органика", scrapbook: "Скрапбук", heritage: "Наследие", watercolor: "Акварель", collage: "Коллаж",
@@ -489,7 +489,7 @@ const T = {
     details: "For the title slide (optional)", details_ph: "Full name, group, university",
     help_title: "How it works",
     pick_title: "Choose a design", change: "Change", any_note: "A fresh design every time", look_note: "Colors can vary",
-    looks: { scholar: "Academic Premium", classic: "Classic", editorial: "Editorial", academic: "Academic", gradient: "Gradient",
+    looks: { doodle: "Doodle", whiteboard: "Whiteboard", pop3d: "3D Pop", duotone: "Duotone Bento", scholar: "Academic Premium", classic: "Classic", editorial: "Editorial", academic: "Academic", gradient: "Gradient",
       bento: "Bento", glass: "Glass", wave: "Waves", bigtype: "Big Type", poster: "Poster", editorial_bold: "Bold Editorial",
       intl: "Swiss", warm: "Warm Minimal", thesis: "Thesis", minimal: "Minimal", magazine: "Magazine", organic: "Organic",
       scrapbook: "Scrapbook", heritage: "Heritage", watercolor: "Watercolor", collage: "Collage", luxe: "Executive", night: "Night",
@@ -594,11 +594,11 @@ const FORMS = {
 // The designs offered, grouped by mood (thumbs/s_<key>.jpg, made by scripts/build_app_thumbs.py).
 const LOOKS = [
   ["classic", ["scholar", "classic", "editorial", "academic"]],
-  ["modern", ["gradient", "bento", "glass", "wave"]],
+  ["modern", ["gradient", "pop3d", "bento", "glass", "wave"]],
   ["bold", ["bigtype", "poster", "editorial_bold"]],
   ["minimal", ["intl", "warm", "thesis", "minimal"]],
-  ["creative", ["magazine", "organic", "scrapbook", "heritage", "watercolor", "collage"]],
-  ["dark", ["luxe", "night", "midnight"]],
+  ["creative", ["magazine", "doodle", "whiteboard", "organic", "scrapbook", "heritage", "watercolor", "collage"]],
+  ["dark", ["luxe", "duotone", "night", "midnight"]],
 ];
 const LOOK_KEYS = new Set(LOOKS.flatMap(([, ks]) => ks));
 const lookImg = k => k === "any" ? "thumbs/any.jpg" : `thumbs/s_${k}.jpg`;
