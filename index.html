@@ -146,6 +146,21 @@ h2 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8p
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: var(--surface);
   font-size: 14.5px; font-weight: 500; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+/* design gallery: real covers of each mood */
+.gallery { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.gallery::-webkit-scrollbar { display: none; }
+.look { flex: 0 0 172px; scroll-snap-align: start; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.look img { width: 172px; height: 97px; object-fit: cover; border-radius: 10px; display: block; background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s; }
+.look[aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--accent); }
+.look span { font-size: 14px; font-weight: 600; padding-left: 2px; display: flex; align-items: center; gap: 6px; }
+.look[aria-pressed="true"] span { color: var(--link); }
+.look span svg { width: 16px; height: 16px; }
+.help-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 12px; margin: 4px 0 18px; }
+.help-list li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; font-size: 15px; }
+.help-list b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13px; }
+.tip { font-size: 14.5px; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; min-height: 64px; transition: opacity .3s; }
+.tip small { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 2px; }
 .sw { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
 textarea, .input {
   width: 100%; border: 0; border-radius: var(--r-md); background: var(--surface); padding: 12px 14px; font-size: 16px;
@@ -277,6 +292,18 @@ const T = {
     unlock_title: "Namuna chatda", unlock_note: "Yana {n} ta slayd rejalashtirilgan. Toʻliq taqdimot shu dizaynda tayyorlanadi.",
     unlock_btn: "Toʻliq taqdimot · {p} ⭐", draft_banner: "Namunangiz kutmoqda", draft_more: "+{n} slayd", open: "Ochish",
     full_deck: "Toʻliq taqdimot",
+    details: "Titul varaq uchun (ixtiyoriy)", details_ph: "Ism-familiya, guruh, universitet",
+    help_title: "Qanday ishlaydi",
+    help: ["Oʻz konspektingiz, faylingiz yoki rasmingizni yuborasiz: tayyor ish emas, oʻz ishingizga yordam olasiz.",
+           "Har kuni bir nechta soʻrov bepul. Keyin narx boshlashdan oldin koʻrsatiladi.",
+           "Yulduzlar faqat natija tayyor boʻlsa yechiladi. Xato boʻlsa, hech narsa yechilmaydi.",
+           "Natija bot bilan chatga keladi va “Mening fayllarim”da saqlanadi.",
+           "Ishlatilmagan toʻlovni 7 kun ichida qaytarish mumkin: “Toʻlovni qaytarish”."],
+    tip_label: "Kutayotganda",
+    tips: ["Har bir slayd haqida 2–3 jumla ayta olishingizni tekshiring: oʻqituvchi savol berishi mumkin.",
+           "Raqamlar va manbalarni konspektingiz bilan solishtiring: taqdimot sizniki, javobgarlik ham sizda.",
+           "Chiqishni ovoz chiqarib bir marta mashq qiling: 1 slayd ≈ 1 daqiqa.",
+           "“Himoyaga tayyorgarlik” vositasi tayyor taqdimotingizga savollar beradi."],
     attach: "Rasm yoki fayl biriktirish", attach_deck: ".pptx yoki slayd rasmlarini biriktirish",
     attach_xlsx: ".xlsx yoki jadval rasmlarini biriktirish", attach_pptx: ".pptx faylni biriktirish",
     design: "Dizayn uslubi", target: "Qaysi tilga", ptype: "Ish turi", cut: "Matn uzun: faqat boshlangʻich qismi ishlatiladi.",
@@ -340,6 +367,18 @@ const T = {
     unlock_title: "Превью в чате", unlock_note: "Запланировано ещё {n} слайдов. Полная презентация будет в том же дизайне.",
     unlock_btn: "Вся презентация · {p} ⭐", draft_banner: "Твоё превью ждёт", draft_more: "+{n} слайдов", open: "Открыть",
     full_deck: "Полная презентация",
+    details: "Для титульного слайда (необязательно)", details_ph: "ФИО, группа, университет",
+    help_title: "Как это работает",
+    help: ["Ты отправляешь свой конспект, файл или фото: это помощь с твоей работой, а не готовая работа.",
+           "Несколько запросов в день бесплатно. Дальше цена показывается до начала.",
+           "Звёзды списываются, только когда результат готов. Ошибка — ничего не списано.",
+           "Результат приходит в чат с ботом и сохраняется в «Моих файлах».",
+           "Неиспользованное пополнение можно вернуть в течение 7 дней: «Вернуть оплату»."],
+    tip_label: "Пока ждёшь",
+    tips: ["Проверь, что можешь сказать 2–3 фразы о каждом слайде: преподаватель может спросить.",
+           "Сверь цифры и источники со своим конспектом: презентация твоя, и отвечаешь за неё ты.",
+           "Прорепетируй вслух один раз: 1 слайд ≈ 1 минута.",
+           "Инструмент «Подготовка к защите» задаст вопросы по твоей готовой презентации."],
     attach: "Прикрепить фото или файлы", attach_deck: "Прикрепить .pptx или фото слайдов",
     attach_xlsx: "Прикрепить .xlsx или фото таблицы", attach_pptx: "Прикрепить .pptx",
     design: "Настроение дизайна", target: "На какой язык", ptype: "Тип работы", cut: "Текст длинный: будет использовано только начало.",
@@ -403,6 +442,18 @@ const T = {
     unlock_title: "The preview is in the chat", unlock_note: "{n} more slides are planned. The full deck keeps the same design.",
     unlock_btn: "Full deck · {p} ⭐", draft_banner: "Your preview is waiting", draft_more: "+{n} slides", open: "Open",
     full_deck: "Full deck",
+    details: "For the title slide (optional)", details_ph: "Full name, group, university",
+    help_title: "How it works",
+    help: ["You send your own notes, file or photos: you get help with your work, not finished work.",
+           "A few requests a day are free. After that, the price is shown before anything starts.",
+           "Stars are taken only when the result is ready. If something fails, nothing is charged.",
+           "Results arrive in your chat with the bot and stay in “My files”.",
+           "An unused top-up can be refunded within 7 days: “Refund a top-up”."],
+    tip_label: "While you wait",
+    tips: ["Check you can say 2–3 sentences about every slide: your teacher may ask.",
+           "Compare numbers and sources with your notes: the deck is yours, and so is the responsibility.",
+           "Rehearse once out loud: 1 slide ≈ 1 minute.",
+           "The “Defense practice” tool asks you questions about your finished deck."],
     attach: "Attach photos or files", attach_deck: "Attach a .pptx or photos of slides",
     attach_xlsx: "Attach an .xlsx or photos of the table", attach_pptx: "Attach a .pptx",
     design: "Design mood", target: "Translate into", ptype: "Type of work", cut: "Your text is long: only the first part will be used.",
@@ -517,11 +568,20 @@ let lang = ["uz", "ru", "en"].includes(D.l) ? D.l : "uz";
 const t = () => T[lang] || T.uz;
 const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 // In-app actions need the bot's API (its address comes in the data) and Telegram's signed initData.
-let API = !!(D.api && tg && tg.initData);
+let API = !!(tg && tg.initData);  // the address may still be found in api.json
 
 // ---------------- the bot's API ----------------
 class ApiError extends Error { constructor(key, body) { super(key); this.key = key; this.body = body || {}; } }
-async function api(path, { method = "GET", json, form, timeout = 30000 } = {}) {
+async function rediscover() {
+  try {
+    const r = await fetch(`api.json?t=${Date.now()}`, { cache: "no-store" });
+    const j = await r.json();
+    if (j.api && j.api !== D.api) { D.api = j.api; return true; }
+  } catch (e) { /* no newer address */ }
+  return false;
+}
+
+async function api(path, { method = "GET", json, form, timeout = 30000, retried = false } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeout);
   const headers = { Authorization: "tma " + tg.initData };
@@ -530,7 +590,12 @@ async function api(path, { method = "GET", json, form, timeout = 30000 } = {}) {
   if (form) body = form;
   let r;
   try { r = await fetch(D.api + path, { method, headers, body, signal: ctl.signal }); }
-  catch (e) { throw new ApiError("network"); }
+  catch (e) {
+    clearTimeout(timer);
+    // The bot's address changes when the laptop restarts; the newest one is published next to this page.
+    if (!retried && await rediscover()) return api(path, { method, json, form, timeout, retried: true });
+    throw new ApiError("network");
+  }
   finally { clearTimeout(timer); }
   let data = {};
   try { data = await r.json(); } catch (e) { /* not JSON */ }
@@ -676,7 +741,7 @@ async function refresh() {
 }
 
 // ---------------- a tool's form ----------------
-const F = { tool: null, files: [], family: "any", target: "", ptype: "referat", paper: {}, text: "" };
+const F = { tool: null, files: [], family: "any", target: "", ptype: "referat", paper: {}, text: "", subtitle: "" };
 
 function openTool(k) {
   if (!API) return go(`f-${k}`);
@@ -704,7 +769,7 @@ function renderTool() {
     <p class="err" id="formErr" role="alert"></p>
     <div class="bar"><button class="primary" id="contBtn">${esc(s.cont)}</button></div>`;
   const body = $("formBody");
-  if (k === "slides") body.append(chipField(s.design, Object.keys(FAMILIES).map(f => [f, s.fam[f], FAMILIES[f]]), () => F.family, x => F.family = x));
+  if (k === "slides") body.append(galleryField());
   if (k === "translate") body.append(chipField(s.target, TARGETS.map(([c, l]) => [c, l]), () => F.target, x => F.target = x));
   if (cfg.kind === "notes") {
     const f = el("div", "field");
@@ -717,8 +782,32 @@ function renderTool() {
   }
   if (cfg.kind === "paper") body.append(paperFields());
   if (cfg.accept) body.append(attachField(cfg));
+  if (k === "slides") {  // goes on the title slide and the footer, exactly as typed
+    const f = el("label", "field");
+    f.innerHTML = `<span class="label">${esc(s.details)}</span><input class="input" maxlength="100" autocomplete="off" placeholder="${esc(s.details_ph)}">`;
+    const inp = f.querySelector("input");
+    inp.value = F.subtitle || "";
+    inp.addEventListener("input", () => { F.subtitle = inp.value; });
+    body.append(f);
+  }
   const back = $("backBtn"); if (back) back.addEventListener("click", closeTool);
   $("contBtn").addEventListener("click", prepare);
+}
+
+function galleryField() {
+  const s = t();
+  const f = el("div", "field");
+  f.innerHTML = `<span class="label">${esc(s.design)}</span><div class="gallery" role="group" aria-label="${esc(s.design)}"></div>`;
+  const box = f.querySelector(".gallery");
+  for (const fam of Object.keys(FAMILIES)) {
+    const b = el("button", "look", `<img src="thumbs/${fam}.jpg" alt="" loading="lazy" width="172" height="97">
+      <span>${F.family === fam ? svg(I_OK, 2.6) : ""}${esc(s.fam[fam])}</span>`);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(F.family === fam));
+    b.addEventListener("click", () => { F.family = fam; haptic("soft"); const keep = box.scrollLeft; f.replaceWith(galleryField()); document.querySelector(".gallery").scrollLeft = keep; });
+    box.append(b);
+  }
+  return f;
 }
 
 function chipField(label, items, get, set) {
@@ -825,7 +914,7 @@ function buildForm() {
   const form = new FormData();
   form.append("feature", k);
   const opts = {};
-  if (k === "slides") opts.family = F.family;
+  if (k === "slides") { opts.family = F.family; if ((F.subtitle || "").trim()) opts.subtitle = F.subtitle.trim(); }
   if (k === "translate") opts.target = F.target;
   form.append("opts", JSON.stringify(opts));
   let text = cfg.kind === "notes" ? F.text : "";
@@ -924,7 +1013,15 @@ async function track(job, what, kind) {
   tracking = job;
   showSheet(`${ticket(what, esc(s.working), `<span id="secs">0</span>`, s.sec, `<div class="progress"><i></i></div>`, true)}
     <p class="sub">${esc(s.working_note)}</p>
+    <p class="tip" id="tip"><small>${esc(s.tip_label)}</small><span>${esc(s.tips[0])}</span></p>
     <button class="secondary" id="closeApp">${esc(s.open_chat)}</button>`, { locked: true });
+  let tipNo = 0;
+  const tipTimer = setInterval(() => {
+    const n = $("tip"); if (!n) return;
+    tipNo = (tipNo + 1) % s.tips.length;
+    n.style.opacity = 0;
+    setTimeout(() => { n.lastElementChild.textContent = s.tips[tipNo]; n.style.opacity = 1; }, 300);
+  }, 7000);
   $("closeApp").addEventListener("click", () => tg.close());
   const tick = setInterval(() => { const n = $("secs"); if (n) n.textContent = Math.round((Date.now() - started) / 1000); }, 1000);
   let r, misses = 0;
@@ -935,6 +1032,7 @@ async function track(job, what, kind) {
     if (r.status !== "running") break;
   }
   clearInterval(tick);
+  clearInterval(tipTimer);
   sheetLocked = false;
   if (typeof r.balance === "number") D.b = r.balance;
   if ("draft" in r) D.draft = r.draft;
@@ -990,7 +1088,18 @@ function errorSheet(key, retry) {
 
 // ---------------- wiring ----------------
 let langChanged = false;
-document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.go === "help" && API) return helpSheet();
+  go(b.dataset.go);
+}));
+
+function helpSheet() {
+  const s = t();
+  const sh = showSheet(`<h3>${esc(s.help_title)}</h3>
+    <ol class="help-list">${s.help.map((x, i) => `<li><b>${i + 1}</b><span>${esc(x)}</span></li>`).join("")}</ol>
+    <button class="secondary" id="closeBtn">${esc(s.close)}</button>`);
+  sh.querySelector("#closeBtn").addEventListener("click", hideSheet);
+}
 $("topupBtn").addEventListener("click", plainTopupSheet);
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.lang === lang) return;
@@ -1011,6 +1120,7 @@ renderHome();
 
 (async () => {
   if (!API) return;
+  if (!D.api && !(await rediscover())) { API = false; renderHome(); return; }
   try {
     const d = await api("/api/state", { timeout: 7000 });
     Object.assign(D, d);
