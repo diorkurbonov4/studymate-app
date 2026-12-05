@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<!-- Privacy: the page may load only from these places and send data only to itself and the bot's API (a Cloudflare
+     quick tunnel). If the bot's API moves to another address, add it to connect-src, or the app falls back to chat links. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <title>StudyMate</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -166,6 +170,9 @@ h2 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8p
 .look-pick .chg svg { width: 20px; height: 20px; }
 .help-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 12px; margin: 4px 0 18px; }
 .help-list li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; font-size: 15px; }
+.privacy { font-size: 13.5px; color: var(--muted); margin: -4px 2px 16px; }
+.privacy button { color: var(--link); font-weight: 600; padding: 4px 0; }
+.privacy button[disabled] { color: var(--muted); }
 .help-list b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 13px; }
 .tip { font-size: 14.5px; color: var(--ink); background: var(--surface); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; min-height: 64px; transition: opacity .3s; }
 .tip small { display: block; color: var(--muted); font-size: 12.5px; margin-bottom: 2px; }
@@ -306,6 +313,8 @@ const T = {
     pay_note: "Telegram Stars bilan toʻlanadi. Muvaffaqiyatsiz soʻrovlar bepul.",
     how: "Qanday ishlaydi", refunds: "Toʻlovni qaytarish", free_now: "Bugun bepul", preview_free: "Namuna bepul",
     support: "Qoʻllab-quvvatlash", write_support: "Qoʻllab-quvvatlashga yozish",
+    privacy: "Maxfiylik: konspekt, rasm va fayllaringiz faqat natija tayyorlash uchun ishlatiladi (Anthropic kompaniyasining Claude sunʼiy intellekti orqali). Bot ularni bazasida saqlamaydi, rasmlardagi joylashuv maʼlumoti esa oʻchiriladi. Qoralamalar va titul varaq maʼlumotlari faqat shu qurilmada saqlanadi.",
+    wipe: "Ularni oʻchirish", wiped: "Oʻchirildi",
     uploading: "Yuklanmoqda… {p}%", checking: "Fayllar tekshirilmoqda…",
     no_files: "Bu yerda siz yaratgan taqdimot va fayllar turadi. Bittasini bosib, qayta oling.", start_first: "Birinchi taqdimotni yaratish",
     offline: "Ilova hozir bot bilan bogʻlana olmayapti, shuning uchun tugmalar chatni ochadi.",
@@ -397,6 +406,8 @@ const T = {
     pay_note: "Оплата через Telegram Stars. Неудачные запросы бесплатны.",
     how: "Как это работает", refunds: "Вернуть оплату", free_now: "Бесплатно", preview_free: "Превью бесплатно",
     support: "Поддержка", write_support: "Написать в поддержку",
+    privacy: "Конфиденциальность: твой конспект, фото и файлы используются только для результата (через ИИ Claude от Anthropic). Бот не сохраняет их в своей базе, а данные о местоположении из фото удаляются. Черновики и данные для титульного листа хранятся только на этом устройстве.",
+    wipe: "Удалить их", wiped: "Удалено",
     uploading: "Загрузка… {p}%", checking: "Проверяю файлы…",
     no_files: "Здесь будут твои презентации и файлы. Нажми на файл, чтобы получить его снова.", start_first: "Сделать первую презентацию",
     offline: "Приложение сейчас не связано с ботом, поэтому кнопки открывают чат.",
@@ -488,6 +499,8 @@ const T = {
     pay_note: "Paid with Telegram Stars. Failed requests are free.",
     how: "How it works", refunds: "Refund a top-up", free_now: "Free today", preview_free: "Free preview",
     support: "Support", write_support: "Write to support",
+    privacy: "Privacy: your notes, photos and files are used only to make your result (with Anthropic's Claude AI). The bot doesn't save them in its database, and location data is removed from photos. Drafts and your title-page details are kept only on this device.",
+    wipe: "Delete them", wiped: "Deleted",
     uploading: "Uploading… {p}%", checking: "Checking your files…",
     no_files: "Your decks and files will appear here. Tap one to get it again.", start_first: "Make your first deck",
     offline: "The app can't reach the bot right now, so buttons open the chat.",
@@ -761,11 +774,20 @@ function swipes(on) {  // a swipe down closes the app: not while the student scr
   if (!atLeast("7.7")) return;
   try { on ? tg.enableVerticalSwipes() : tg.disableVerticalSwipes(); } catch (e) {}
 }
-const store = {  // per-device conveniences only; the app works without them
-  get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+// Per-device conveniences only (the app works without them), kept per Telegram account: on a phone or computer
+// shared by two accounts, one never sees the other's drafts or details.
+const ME_ID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0;
+const store = {
+  key: k => `sm:${ME_ID}:${k}`,
+  get(k) { try { return JSON.parse(localStorage.getItem(store.key(k)) || "null"); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(store.key(k), JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(store.key(k)); } catch (e) {} },
+  wipe() {  // everything this account saved on this device
+    try { Object.keys(localStorage).filter(x => x.startsWith(store.key(""))).forEach(x => localStorage.removeItem(x)); } catch (e) {}
+  },
 };
+// Keys saved before 2026-12-05 had no account in them: they could belong to anyone on this device, so drop them.
+try { Object.keys(localStorage).filter(x => /^sm:(draft:|me$|seen$)/.test(x)).forEach(x => localStorage.removeItem(x)); } catch (e) {}
 
 // ---------------- helpers ----------------
 const $ = id => document.getElementById(id);
@@ -925,10 +947,10 @@ const F = { tool: null, files: [], look: "any", target: "", ptype: "referat", pa
 // The student's own title-page details (name, group, university...), remembered on this device so the next
 // paper or deck needs no retyping.
 const ME_KEYS = ["university", "faculty", "department", "student", "group", "teacher", "city"];
-const me = () => store.get("sm:me") || {};
-function remember(key, value) { const m = me(); m[key] = value; store.set("sm:me", m); }
+const me = () => store.get("me") || {};
+function remember(key, value) { const m = me(); m[key] = value; store.set("me", m); }
 const DRAFT_DAYS = 7;
-const draftKey = k => `sm:draft:${k}`;
+const draftKey = k => `draft:${k}`;
 let saveTimer;
 function saveDraft() {  // what the student typed survives closing the app (photos and files do not)
   clearTimeout(saveTimer);
@@ -1407,10 +1429,18 @@ function helpSheet(first = false) {
   const s = t();
   const sh = showSheet(`<h3>${esc(s.help_title)}</h3>
     <ol class="help-list">${s.help.map((x, i) => `<li><b>${i + 1}</b><span>${esc(x)}</span></li>`).join("")}</ol>
+    <p class="privacy">${esc(s.privacy)}${first ? "" : ` <button type="button" id="wipeBtn">${esc(s.wipe)}</button>`}</p>
     ${first ? `<button class="primary" id="welcomeBtn">${esc(s.welcome_btn)}</button>` : ""}
     ${D.sc ? `<button class="secondary" id="supBtn">${esc(s.write_support)}</button>` : ""}
     ${first ? "" : `<button class="secondary" id="closeBtn">${esc(s.close)}</button>`}`);
   const sup = sh.querySelector("#supBtn"); if (sup) sup.addEventListener("click", openSupport);
+  const wipe = sh.querySelector("#wipeBtn");
+  if (wipe) wipe.addEventListener("click", () => {
+    store.wipe();
+    for (const x of F.files) if (x.url) URL.revokeObjectURL(x.url);
+    Object.assign(F, { tool: null, files: [], text: "", subtitle: "", paper: {}, restored: false });
+    haptic(); wipe.disabled = true; wipe.textContent = s.wiped;
+  });
   if (first) bindPrimary(sh, "welcomeBtn", s.welcome_btn, () => { haptic(); hideSheet(); });
   else sh.querySelector("#closeBtn").addEventListener("click", hideSheet);
 }
@@ -1445,7 +1475,7 @@ async function boot() {
     if (d.l && !langChanged) lang = d.l;
     renderHome();
     if (d.job) trackRunning(d);  // a request started earlier is still running
-    else if (!store.get("sm:seen")) { store.set("sm:seen", 1); helpSheet(true); }  // first visit: how it works
+    else if (!store.get("seen")) { store.set("seen", 1); helpSheet(true); }  // first visit: how it works
   } catch (e) {
     if (e.key === "network") { API = false; OFFLINE = true; renderHome(); }  // the laptop is off: the chat still works
   }
