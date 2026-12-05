@@ -47,7 +47,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .hello { font-size: 15px; color: var(--muted); }
 .hello b { display: block; color: var(--ink); font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
 .langs { display: flex; background: var(--surface); border-radius: 999px; padding: 3px; }
-.langs button { padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.langs button { padding: 8px 12px; min-height: 36px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .langs button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 18%, transparent); }
 
 /* the study pass: the one bold element */
@@ -127,13 +127,13 @@ h2 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8p
 .pack em { display: block; font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--link); margin-top: 2px; }
 .pack.fits { box-shadow: inset 0 0 0 2px var(--accent); }
 
-.foot { display: flex; justify-content: center; gap: 18px; margin-top: 26px; }
-.foot button { color: var(--link); font-size: 14.5px; font-weight: 500; }
+.foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 22px; }
+.foot button { color: var(--link); font-size: 14.5px; font-weight: 500; padding: 8px 2px; }
 .note { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
 .offline { margin-top: 12px; font-size: 13px; color: var(--muted); text-align: center; }
 
 /* ---------- a tool's form ---------- */
-.back { display: inline-flex; align-items: center; gap: 4px; color: var(--link); font-weight: 600; margin: -4px 0 12px -4px; padding: 4px; }
+.back { display: inline-flex; align-items: center; gap: 4px; color: var(--link); font-weight: 600; margin: -8px 0 8px -6px; padding: 8px 6px; }
 .tool-head { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
 .tool-head .ico { width: 52px; height: 52px; border-radius: 15px; }
 .tool-head .ico svg { width: 28px; height: 28px; }
@@ -204,7 +204,7 @@ textarea { min-height: 168px; }
 .pick .kind { align-self: center; flex: none; }
 .pick-name { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-size { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.x { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
+.x { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
 .err { color: var(--danger); font-size: 14px; margin-top: 8px; min-height: 1px; }
 .bar { position: sticky; bottom: 0; padding: 12px 0 calc(8px + env(safe-area-inset-bottom));
   background: linear-gradient(to top, var(--bg) 70%, transparent); }
@@ -264,8 +264,8 @@ textarea { min-height: 168px; }
     </div>
     <div class="stub">
       <p class="stub-title" data-t="free_today"></p>
-      <p class="free"><b id="fp">0</b><small data-t="free_previews"></small></p>
-      <p class="free"><b id="fc">0</b><small data-t="free_requests"></small></p>
+      <p class="free"><b id="fp">0</b><small id="fpL"></small></p>
+      <p class="free"><b id="fc">0</b><small id="fcL"></small></p>
     </div>
   </section>
   <div id="draftSlot"></div>
@@ -282,6 +282,7 @@ textarea { min-height: 168px; }
   <nav class="foot">
     <button data-go="help" data-t="how"></button>
     <button data-go="bal" data-t="refunds"></button>
+    <button id="supportBtn" data-t="support" hidden></button>
   </nav>
 </div>
 
@@ -304,6 +305,8 @@ const T = {
     my_files: "Mening fayllarim", topup_title: "Balansni toʻldirish", bonus: "bonus",
     pay_note: "Telegram Stars bilan toʻlanadi. Muvaffaqiyatsiz soʻrovlar bepul.",
     how: "Qanday ishlaydi", refunds: "Toʻlovni qaytarish", free_now: "Bugun bepul", preview_free: "Namuna bepul",
+    support: "Qoʻllab-quvvatlash", write_support: "Qoʻllab-quvvatlashga yozish",
+    uploading: "Yuklanmoqda… {p}%", checking: "Fayllar tekshirilmoqda…",
     no_files: "Bu yerda siz yaratgan taqdimot va fayllar turadi. Bittasini bosib, qayta oling.", start_first: "Birinchi taqdimotni yaratish",
     offline: "Ilova hozir bot bilan bogʻlana olmayapti, shuning uchun tugmalar chatni ochadi.",
     back: "Orqaga", cont: "Davom etish", start_free: "Bepul boshlash", start_paid: "Boshlash · {p} ⭐",
@@ -366,7 +369,10 @@ const T = {
       sheet_check: "Jadvalingizni (.xlsx) yoki uning rasmlarini biriktiring. Formulalardagi xatolar tushuntiriladi.",
       translate: "Taqdimotingizni (.pptx) biriktiring. Dizayn oʻzgarmaydi, faqat matn tarjima qilinadi.",
     },
-    ph: { slides: "Konspektingiz…", outline: "Mavzu va fikrlaringiz…", sheet_help: "Nimani hisoblash kerak?",
+    lbl: { slides: "Konspektingiz", outline: "Mavzu va fikrlaringiz", sheet_help: "Vazifangiz", template: "Jadvalda nima boʻlsin" },
+    ph: { slides: "Masalan: Markaziy Osiyo suv resurslari\n– Amudaryo va Sirdaryo: asosiy daryolar\n– Orol dengizi: nima boʻldi va nega\n– Qishloq xoʻjaligida suvni tejash",
+          outline: "Masalan: Oʻzbekistonda inflyatsiya. Sabablarini tushuntirib, 2022–2024 yillarni solishtirmoqchiman.",
+          sheet_help: "Masalan: B ustunida narx, C ustunida soni. Har bir qator jamini va pastdagi umumiy summani qanday hisoblayman?",
           template: "Masalan: oylik byudjet: nomi, reja, amalda, farq" },
     errors: {
       need_input: "Avval matn yozing yoki fayl biriktiring.", need_file: "Avval faylni biriktiring.", need_target: "Tilni tanlang.",
@@ -385,11 +391,13 @@ const T = {
   },
   ru: {
     hi: "Привет,", balance: "Твой баланс", topup: "Пополнить", free_today: "Бесплатно сегодня",
-    free_previews: "превью презентации", free_requests: "простой запрос",
+    free_previews: "превью презентации", free_requests: ["простой запрос", "простых запроса", "простых запросов"],
     sec_slides: "Презентации", sec_writing: "Письменные работы", sec_sheets: "Таблицы",
     my_files: "Мои файлы", topup_title: "Пополнить баланс", bonus: "бонус",
     pay_note: "Оплата через Telegram Stars. Неудачные запросы бесплатны.",
     how: "Как это работает", refunds: "Вернуть оплату", free_now: "Бесплатно", preview_free: "Превью бесплатно",
+    support: "Поддержка", write_support: "Написать в поддержку",
+    uploading: "Загрузка… {p}%", checking: "Проверяю файлы…",
     no_files: "Здесь будут твои презентации и файлы. Нажми на файл, чтобы получить его снова.", start_first: "Сделать первую презентацию",
     offline: "Приложение сейчас не связано с ботом, поэтому кнопки открывают чат.",
     back: "Назад", cont: "Продолжить", start_free: "Начать бесплатно", start_paid: "Начать · {p} ⭐",
@@ -452,7 +460,10 @@ const T = {
       sheet_check: "Прикрепи таблицу (.xlsx) или её фото. Ошибки в формулах будут объяснены.",
       translate: "Прикрепи презентацию (.pptx). Дизайн остаётся, переводится только текст.",
     },
-    ph: { slides: "Твой конспект…", outline: "Тема и твои мысли…", sheet_help: "Что нужно посчитать?",
+    lbl: { slides: "Твой конспект", outline: "Тема и твои мысли", sheet_help: "Твоя задача", template: "Что должно быть в таблице" },
+    ph: { slides: "Например: Водные ресурсы Центральной Азии\n– Амударья и Сырдарья: главные реки\n– Аральское море: что случилось и почему\n– Как экономить воду в сельском хозяйстве",
+          outline: "Например: Инфляция в Узбекистане. Хочу объяснить причины и сравнить 2022–2024 годы.",
+          sheet_help: "Например: в столбце B цена, в C количество. Как посчитать сумму по каждой строке и итог внизу?",
           template: "Например: бюджет на месяц: статья, план, факт, разница" },
     errors: {
       need_input: "Сначала напиши текст или прикрепи файл.", need_file: "Сначала прикрепи файл.", need_target: "Выбери язык.",
@@ -471,11 +482,13 @@ const T = {
   },
   en: {
     hi: "Hi,", balance: "Your balance", topup: "Top up", free_today: "Free today",
-    free_previews: "deck previews", free_requests: "quick request",
+    free_previews: ["deck preview", "deck previews"], free_requests: ["quick request", "quick requests"],
     sec_slides: "Presentations", sec_writing: "Written work", sec_sheets: "Spreadsheets",
     my_files: "My files", topup_title: "Top up your balance", bonus: "bonus",
     pay_note: "Paid with Telegram Stars. Failed requests are free.",
     how: "How it works", refunds: "Refund a top-up", free_now: "Free today", preview_free: "Free preview",
+    support: "Support", write_support: "Write to support",
+    uploading: "Uploading… {p}%", checking: "Checking your files…",
     no_files: "Your decks and files will appear here. Tap one to get it again.", start_first: "Make your first deck",
     offline: "The app can't reach the bot right now, so buttons open the chat.",
     back: "Back", cont: "Continue", start_free: "Start for free", start_paid: "Start · {p} ⭐",
@@ -538,7 +551,10 @@ const T = {
       sheet_check: "Attach your spreadsheet (.xlsx) or photos of it. Mistakes in formulas get explained.",
       translate: "Attach your deck (.pptx). The design stays the same; only the text is translated.",
     },
-    ph: { slides: "Your notes…", outline: "Topic and your ideas…", sheet_help: "What do you need to calculate?",
+    lbl: { slides: "Your notes", outline: "Topic and your ideas", sheet_help: "Your task", template: "What the table needs" },
+    ph: { slides: "e.g. Water resources of Central Asia\n– Amu Darya and Syr Darya: the main rivers\n– The Aral Sea: what happened and why\n– Saving water in farming",
+          outline: "e.g. Inflation in Uzbekistan. I want to explain the causes and compare 2022–2024.",
+          sheet_help: "e.g. Column B has prices, column C quantities. How do I get each row's total and the sum at the bottom?",
           template: "e.g. monthly budget: item, planned, actual, difference" },
     errors: {
       need_input: "Write something or attach a file first.", need_file: "Attach the file first.", need_target: "Choose the language.",
@@ -611,6 +627,7 @@ const PAPER_FIELDS = [["topic", true], ["university"], ["faculty"], ["department
 const MAX_TOTAL = 24 * 1024 * 1024, MAX_IMAGES = 20, MAX_TEXT = 50000;
 
 // ---------------- data from the bot (#d=base64url JSON); a sample outside Telegram ----------------
+const BOT = "thebestStudyMate_Bot";  // only when the app was opened without the bot's data
 function readData() {
   const m = location.hash.match(/d=([A-Za-z0-9_-]+)/);
   if (m) {
@@ -620,7 +637,13 @@ function readData() {
       return JSON.parse(new TextDecoder().decode(bytes));
     } catch (e) { /* fall through to the sample */ }
   }
-  return { v: 1, l: "uz", n: "Talaba", bot: "", b: 0, fp: 3, fc: 1, pm: 2, px: 30,
+  const u = tg && tg.initData && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (u) {  // opened without the bot's data (e.g. from the bot's profile): Telegram's own details until the bot answers
+    const c = String(u.language_code || "");
+    return { v: 1, l: c.startsWith("ru") ? "ru" : c.startsWith("en") ? "en" : "uz", n: u.first_name || "", bot: BOT,
+             b: "–", fp: 0, fc: 0, pm: 2, px: 30, pk: [[50, 0], [150, 10], [400, 40]], f: [], api: "" };
+  }
+  return { v: 1, l: "uz", n: "Talaba", bot: "", b: 0, fp: 3, fc: 1, pm: 2, px: 30,  // a sample outside Telegram
            pk: [[50, 0], [150, 10], [400, 40]], f: [], api: "" };
 }
 const D = readData();
@@ -663,6 +686,32 @@ async function api(path, { method = "GET", json, form, timeout = 30000, retried 
   if (!r.ok) throw new ApiError(data.error || (r.status === 413 ? "file_too_big" : "network"), data);
   return data;
 }
+// Files go up with XMLHttpRequest: it reports upload progress, and the request is given up only when nothing
+// moved for a minute (a slow phone connection can need minutes for 20 photos).
+function upload(path, form, onProgress, retried = false) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    let idle;
+    const arm = ms => { clearTimeout(idle); idle = setTimeout(() => x.abort(), ms); };
+    x.open("POST", D.api + path);
+    x.setRequestHeader("Authorization", "tma " + tg.initData);
+    x.upload.onprogress = e => { arm(60000); if (e.lengthComputable && onProgress) onProgress(Math.min(100, Math.round(100 * e.loaded / e.total))); };
+    x.upload.onload = () => { arm(120000); if (onProgress) onProgress(100); };  // sent: the bot reads the files
+    x.onload = () => {
+      clearTimeout(idle);
+      let data = {};
+      try { data = JSON.parse(x.responseText); } catch (e) { /* not JSON */ }
+      if (x.status >= 200 && x.status < 300) resolve(data);
+      else reject(new ApiError(data.error || (x.status === 413 ? "file_too_big" : "network"), data));
+    };
+    x.onerror = x.onabort = () => { clearTimeout(idle); reject(new ApiError("network")); };
+    arm(60000);
+    x.send(form);
+  }).catch(async e => {
+    if (e.key === "network" && !retried && await rediscover()) return upload(path, form, onProgress, true);
+    throw e;
+  });
+}
 function errText(key) {
   const e = t().errors;
   return e[key] || e[ERR_ALIAS[key]] || e.generic;
@@ -671,8 +720,9 @@ function errText(key) {
 // ---------------- fallback: back to the bot through a deep link ----------------
 function go(payload) {
   haptic();
-  const link = `https://t.me/${D.bot}?start=${payload}`;
-  if (tg && D.bot) { tg.openTelegramLink(link); setTimeout(() => tg.close(), 150); }
+  const bot = D.bot || (tg && tg.initData ? BOT : "");
+  const link = `https://t.me/${bot}?start=${payload}`;
+  if (tg && bot) { tg.openTelegramLink(link); setTimeout(() => tg.close(), 150); }
   else console.log("deep link:", link);
 }
 function haptic(kind = "light") { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(kind); } catch (e) {} }
@@ -723,12 +773,31 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let toastTimer;
-function toast(text) {
-  const n = $("toast"); n.textContent = text; n.classList.add("on");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => n.classList.remove("on"), 2400);
+function toast(text, stay = false) {  // stay: until toast(null)
+  const n = $("toast");
+  clearTimeout(toastTimer);
+  if (!text) { n.classList.remove("on"); return; }
+  n.textContent = text; n.classList.add("on");
+  if (!stay) toastTimer = setTimeout(() => n.classList.remove("on"), 2400);
 }
 
 // ---------------- home ----------------
+function plural(f, n) {  // "1 quick request", "2 quick requests" (Uzbek has one form)
+  if (!Array.isArray(f)) return f;
+  if (lang === "ru" && f.length > 2) {
+    const a = n % 10, b = n % 100;
+    return f[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2];
+  }
+  return f[n === 1 ? 0 : 1];
+}
+function openSupport() {
+  const c = String(D.sc || "").trim();
+  const url = c.startsWith("@") ? `https://t.me/${c.slice(1)}` : c;
+  if (!/^https:\/\//.test(url)) return;
+  haptic();
+  if (tg && /^https:\/\/t\.me\//.test(url)) tg.openTelegramLink(url);
+  else if (tg) tg.openLink(url); else window.open(url, "_blank");
+}
 function priceText(key) {
   const s = t();
   if (key === "slides") return [D.fp > 0 ? s.preview_free : `${D.pm}+ ⭐`, D.fp > 0];
@@ -745,6 +814,9 @@ function renderHome() {
   $("bal").textContent = D.b;
   $("fp").textContent = D.fp;
   $("fc").textContent = D.fc;
+  $("fpL").textContent = plural(s.free_previews, Number(D.fp) || 0);
+  $("fcL").textContent = plural(s.free_requests, Number(D.fc) || 0);
+  $("supportBtn").hidden = !D.sc;
   const off = $("offlineSlot"); off.innerHTML = "";
   if (OFFLINE) {
     const b = el("div", "banner", `<span><b>${esc(s.offline_title)}</b><span>${esc(s.offline_note)}</span></span><button type="button">${esc(s.try_again)}</button>`);
@@ -814,7 +886,7 @@ async function resendFile(id) {
 
 // ---------------- payments (Stars invoice opened inside the app) ----------------
 async function buy(stars, after) {
-  if (!API) return go(`buy-${stars}`);
+  if (!API || !atLeast("6.1")) return go(`buy-${stars}`);  // old Telegram apps can't pay inside the app
   haptic();
   let link;
   try { link = (await api("/api/invoice", { method: "POST", json: { stars } })).link; }
@@ -850,6 +922,11 @@ async function refresh() {
 const F = { tool: null, files: [], look: "any", target: "", ptype: "referat", paper: {}, text: "", subtitle: "",
             restored: false };
 
+// The student's own title-page details (name, group, university...), remembered on this device so the next
+// paper or deck needs no retyping.
+const ME_KEYS = ["university", "faculty", "department", "student", "group", "teacher", "city"];
+const me = () => store.get("sm:me") || {};
+function remember(key, value) { const m = me(); m[key] = value; store.set("sm:me", m); }
 const DRAFT_DAYS = 7;
 const draftKey = k => `sm:draft:${k}`;
 let saveTimer;
@@ -900,7 +977,7 @@ function renderTool() {
   const [name, desc] = s.tools[k];
   const v = $("toolView");
   v.innerHTML = `
-    ${tg && tg.initData && tg.BackButton ? "" : `<button class="back" id="backBtn">${svg(I_BACK, 2.2)}${esc(s.back)}</button>`}
+    ${tg && tg.initData && atLeast("6.1") ? "" : `<button class="back" id="backBtn">${svg(I_BACK, 2.2)}${esc(s.back)}</button>`}
     <div class="tool-head"><span class="ico">${svg(ICONS[k])}</span><div><h1>${esc(name)}</h1><p>${esc(desc)}</p>
       <span class="price-pill${priceText(k)[1] ? " free-tag" : ""}">${esc(priceText(k)[0])}</span></div></div>
     <p class="hint">${esc(s.hints[k])}</p>
@@ -909,13 +986,13 @@ function renderTool() {
     <p class="err" id="formErr" role="alert"></p>
     <div class="bar"><button class="primary" id="contBtn">${esc(s.cont)}</button></div>`;
   const body = $("formBody");
-  if (k === "slides") body.append(designField());
   if (k === "translate") body.append(chipField(s.target, TARGETS.map(([c, l]) => [c, l]), () => F.target, x => F.target = x));
   if (cfg.kind === "notes") {
     const f = el("div", "field");
-    f.innerHTML = `<textarea id="notes" maxlength="${MAX_TEXT}" placeholder="${esc(s.ph[k] || "")}" aria-label="${esc(name)}"></textarea><p class="count" id="count"></p>`;
+    f.innerHTML = `<label class="label" for="notes">${esc((s.lbl || {})[k] || name)}</label><textarea id="notes" maxlength="${MAX_TEXT}"></textarea><p class="count" id="count"></p>`;
     body.append(f);
     const ta = f.querySelector("textarea");
+    ta.placeholder = s.ph[k] || "";
     ta.value = F.text;
     const mx = D.mx || 25000;
     const upd = () => {
@@ -928,12 +1005,14 @@ function renderTool() {
   }
   if (cfg.kind === "paper") body.append(paperFields());
   if (cfg.accept) body.append(attachField(cfg));
+  if (k === "slides") body.append(designField());
   if (k === "slides") {  // goes on the title slide and the footer, exactly as typed
     const f = el("label", "field");
     f.innerHTML = `<span class="label">${esc(s.details)}</span><input class="input" maxlength="100" autocomplete="off" placeholder="${esc(s.details_ph)}">`;
     const inp = f.querySelector("input");
+    if (!F.subtitle && !F.restored) F.subtitle = me().subtitle || "";  // the details used last time
     inp.value = F.subtitle || "";
-    inp.addEventListener("input", () => { F.subtitle = inp.value; saveDraft(); });
+    inp.addEventListener("input", () => { F.subtitle = inp.value; remember("subtitle", inp.value); saveDraft(); });
     body.append(f);
   }
   const back = $("backBtn"); if (back) back.addEventListener("click", closeTool);
@@ -997,9 +1076,10 @@ function paperFields() {
     const box = el("label", key === "topic" || key === "university" ? "wide" : "");
     box.innerHTML = `<span class="input-label">${esc(s.pf[key])}${req ? " *" : ""}</span><input class="input" maxlength="200" autocomplete="off">`;
     const inp = box.querySelector("input");
-    inp.value = F.paper[key] || (key === "year" ? String(new Date().getFullYear()) : "");
+    inp.value = F.paper[key] || (ME_KEYS.includes(key) ? me()[key] || "" : "")
+      || (key === "year" ? String(new Date().getFullYear()) : "");
     F.paper[key] = inp.value;
-    inp.addEventListener("input", () => { F.paper[key] = inp.value; saveDraft(); });
+    inp.addEventListener("input", () => { F.paper[key] = inp.value; if (ME_KEYS.includes(key)) remember(key, inp.value); saveDraft(); });
     g.append(box);
   }
   wrap.append(g);
@@ -1044,11 +1124,12 @@ async function addFiles(list, cfg) {
   }
 }
 
-// Phone photos are often 4-10 MB: resize to at most 2000 px (JPEG) so they upload fast and stay under 5 MB.
+// Phone photos are often 4-10 MB: resize to at most 1568 px (JPEG), the size the AI reads them at anyway,
+// so they upload fast on a slow connection and stay far under 5 MB.
 async function shrink(file) {
   try {
     const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const scale = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
     if (scale === 1 && file.size < 1.5 * 1024 * 1024 && /jpe?g|png|webp/.test(file.type)) { if (bmp.close) bmp.close(); return file; }
     const c = document.createElement("canvas");
     c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
@@ -1111,12 +1192,17 @@ async function prepare() {
   const btn = $("contBtn");
   if (btn.disabled) return;
   btn.disabled = true; mainBusy(true);
+  const size = F.files.reduce((a, x) => a + x.blob.size, 0);
   try {
-    const r = await api("/api/prepare", { method: "POST", form: buildForm(), timeout: 120000 });
+    const showUp = size > 512 * 1024 ? p => toast(p < 100 ? fmt(t().uploading, { p }) : t().checking, true) : null;
+    const r = F.files.length ? await upload("/api/prepare", buildForm(), showUp)
+                             : await api("/api/prepare", { method: "POST", form: buildForm(), timeout: 60000 });
+    toast(null);
     D.b = r.balance;
     if (!r.enough) topupSheet(r.price);
     else confirmSheet(r);
   } catch (e) {
+    toast(null);
     errBox.textContent = errText(e.key); notify("error");
     errBox.scrollIntoView({ block: "center", behavior: "smooth" });
   } finally { btn.disabled = false; mainBusy(false); }
@@ -1166,7 +1252,10 @@ function confirmSheet(r) {
     busy = true; mainBusy(true);
     const b = sh.querySelector("#goBtn"); if (b) b.disabled = true;
     try { const j = await api("/api/run", { method: "POST" }); haptic("medium"); track(j.job, name, "run", F.tool); }
-    catch (err) { errorSheet(err.key, err.key === "prep_gone" ? reprepare : () => confirmSheet(r)); }
+    catch (err) {
+      if (err.key === "busy" && await resumeRunning()) return;  // it started; only the answer was lost
+      errorSheet(err.key, err.key === "prep_gone" ? reprepare : () => confirmSheet(r));
+    }
     finally { busy = false; mainBusy(false); }
   });
 }
@@ -1244,6 +1333,21 @@ async function track(job, what, kind, tool) {
                      : r.error === "price_changed" && tool && F.tool === tool ? reprepare : null);
 }
 
+// A request that is already running (started before the app was closed, or its answer was lost): show it.
+function trackRunning(d) {
+  const unlock = d.job_kind === "unlock";
+  track(d.job, unlock ? t().full_deck : ((t().tools[d.job_tool] || [])[0] || "StudyMate"), unlock ? "unlock" : "run",
+        d.job_tool);
+}
+async function resumeRunning() {
+  try {
+    const d = await api("/api/state", { timeout: 8000 });
+    Object.assign(D, d);
+    if (d.job) { trackRunning(d); return true; }
+  } catch (e) { /* show the error instead */ }
+  return false;
+}
+
 function doneSheet(what) {
   const s = t();
   const sh = showSheet(`<div class="ticket"><div class="pass-main"><div class="done-mark">${svg(I_OK, 2.4)}</div>
@@ -1272,6 +1376,7 @@ function unlockSheet(justMade = false) {
     const b = sh.querySelector("#unlockBtn"); if (b) b.disabled = true;
     try { const j = await api("/api/unlock", { method: "POST", json: { price: d.price } }); haptic("medium"); track(j.job, s.full_deck, "unlock"); }
     catch (err) {
+      if (err.key === "busy" && await resumeRunning()) return;
       if (err.key === "draft_gone") { D.draft = null; renderHome(); return errorSheet(err.key, null); }
       if (err.body.draft) { D.draft = err.body.draft; renderHome(); }  // a newer preview: show its price
       errorSheet(err.key, () => unlockSheet());
@@ -1302,12 +1407,15 @@ function helpSheet(first = false) {
   const s = t();
   const sh = showSheet(`<h3>${esc(s.help_title)}</h3>
     <ol class="help-list">${s.help.map((x, i) => `<li><b>${i + 1}</b><span>${esc(x)}</span></li>`).join("")}</ol>
-    ${first ? `<button class="primary" id="welcomeBtn">${esc(s.welcome_btn)}</button>`
-            : `<button class="secondary" id="closeBtn">${esc(s.close)}</button>`}`);
+    ${first ? `<button class="primary" id="welcomeBtn">${esc(s.welcome_btn)}</button>` : ""}
+    ${D.sc ? `<button class="secondary" id="supBtn">${esc(s.write_support)}</button>` : ""}
+    ${first ? "" : `<button class="secondary" id="closeBtn">${esc(s.close)}</button>`}`);
+  const sup = sh.querySelector("#supBtn"); if (sup) sup.addEventListener("click", openSupport);
   if (first) bindPrimary(sh, "welcomeBtn", s.welcome_btn, () => { haptic(); hideSheet(); });
   else sh.querySelector("#closeBtn").addEventListener("click", hideSheet);
 }
 $("topupBtn").addEventListener("click", plainTopupSheet);
+$("supportBtn").addEventListener("click", openSupport);
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.lang === lang) return;
   lang = b.dataset.lang; langChanged = true; renderHome();
@@ -1336,11 +1444,7 @@ async function boot() {
     Object.assign(D, d);
     if (d.l && !langChanged) lang = d.l;
     renderHome();
-    if (d.job) {  // a request started earlier is still running
-      const unlock = d.job_kind === "unlock";
-      track(d.job, unlock ? t().full_deck : ((t().tools[d.job_tool] || [])[0] || "StudyMate"), unlock ? "unlock" : "run",
-            d.job_tool);
-    }
+    if (d.job) trackRunning(d);  // a request started earlier is still running
     else if (!store.get("sm:seen")) { store.set("sm:seen", 1); helpSheet(true); }  // first visit: how it works
   } catch (e) {
     if (e.key === "network") { API = false; OFFLINE = true; renderHome(); }  // the laptop is off: the chat still works
