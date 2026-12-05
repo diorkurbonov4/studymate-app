@@ -380,6 +380,7 @@ const T = {
       auth: "Ilovani yopib, qayta oching.", network: "Bot bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring.",
       generic: "Nimadir xato ketdi. Hech narsa yechilmadi. Qayta urinib koʻring.",
       slow_down: "Soʻrovlar juda tez. Bir daqiqadan soʻng urinib koʻring.",
+      file_gone: "Bu fayl topilmadi. Ilovani qayta oching.",
     },
   },
   ru: {
@@ -465,6 +466,7 @@ const T = {
       auth: "Закрой и снова открой приложение.", network: "Нет связи с ботом. Проверь интернет и попробуй ещё раз.",
       generic: "Что-то пошло не так. Ничего не списано. Попробуй ещё раз.",
       slow_down: "Слишком много запросов. Попробуй через минуту.",
+      file_gone: "Не нашёл этот файл. Открой приложение ещё раз.",
     },
   },
   en: {
@@ -550,11 +552,13 @@ const T = {
       auth: "Close the app and open it again.", network: "No connection to the bot. Check the internet and try again.",
       generic: "Something went wrong. Nothing was charged. Try again.",
       slow_down: "Too many requests. Try again in a minute.",
+      file_gone: "Couldn't find that file. Open the app again.",
     },
   },
 };
 const ERR_ALIAS = { draft_gone: "prep_gone", job_gone: "prep_gone", auth_expired: "auth", ai_error: "generic", ai_busy: "generic",
-                    error_generic: "generic", bad_pack: "generic", bad_feature: "generic", http: "generic" };
+                    error_generic: "generic", bad_pack: "generic", bad_feature: "generic", bad_lang: "generic",
+                    http: "generic" };
 
 const ICONS = {
   slides: '<path d="M4 5h16v11H4z"/><path d="M12 16v4M8 20h8"/><path d="M8 9h5M8 12h8"/>',
@@ -1022,9 +1026,9 @@ async function addFiles(list, cfg) {
   for (const file of list) {
     if (isImage(file)) {
       if (cfg.only) { $("formErr").textContent = errText("file_wrong_type"); continue; }
-      // a document and photos don't mix: photos replace a document
-      F.files = F.files.filter(x => x.image);
-      if (F.files.length >= MAX_IMAGES) continue;
+      // a deck / workbook and photos don't mix: photos replace it (note files and photos do mix)
+      if (cfg.kind === "doc") F.files = F.files.filter(x => x.image);
+      if (F.files.filter(x => x.image).length >= MAX_IMAGES) continue;
       const blob = await shrink(file);
       F.files.push({ name: file.name.replace(/\.(heic|heif)$/i, ".jpg"), blob, image: true, url: URL.createObjectURL(blob) });
     } else {
@@ -1045,10 +1049,11 @@ async function shrink(file) {
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    if (scale === 1 && file.size < 1.5 * 1024 * 1024 && /jpe?g|png|webp/.test(file.type)) return file;
+    if (scale === 1 && file.size < 1.5 * 1024 * 1024 && /jpe?g|png|webp/.test(file.type)) { if (bmp.close) bmp.close(); return file; }
     const c = document.createElement("canvas");
     c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
     return await new Promise(r => c.toBlob(b => r(b || file), "image/jpeg", 0.86));
   } catch (e) { return file; }  // can't decode here: send as it is (the bot checks it)
 }
@@ -1061,7 +1066,11 @@ function renderPicked(f, cfg) {
     row.innerHTML = `${x.image ? `<img src="${x.url}" alt="">` : `<span class="kind ${esc(ext(x.name))}">.${esc(ext(x.name))}</span>`}
       <span class="pick-name">${esc(x.name)}</span><span class="pick-size">${size}</span>
       <button class="x" aria-label="${esc(t().close)}">${svg(I_X, 2)}</button>`;
-    row.querySelector(".x").addEventListener("click", () => { F.files.splice(i, 1); renderPicked(f, cfg); });
+    row.querySelector(".x").addEventListener("click", () => {
+      const [gone] = F.files.splice(i, 1);
+      if (gone && gone.url) URL.revokeObjectURL(gone.url);
+      renderPicked(f, cfg);
+    });
     box.append(row);
   });
 }
@@ -1157,9 +1166,14 @@ function confirmSheet(r) {
     busy = true; mainBusy(true);
     const b = sh.querySelector("#goBtn"); if (b) b.disabled = true;
     try { const j = await api("/api/run", { method: "POST" }); haptic("medium"); track(j.job, name, "run", F.tool); }
-    catch (err) { errorSheet(err.key, () => confirmSheet(r)); }
+    catch (err) { errorSheet(err.key, err.key === "prep_gone" ? reprepare : () => confirmSheet(r)); }
     finally { busy = false; mainBusy(false); }
   });
+}
+// Check the price again (the form is still open): one more tap, so nothing is charged that wasn't shown.
+function reprepare() {
+  hideSheet();
+  if (F.tool && !$("toolView").hidden) prepare();
 }
 
 function topupSheet(price, after) {
@@ -1167,8 +1181,7 @@ function topupSheet(price, after) {
   const sh = showSheet(`<h3>${esc(s.need_title)}</h3>
     <p class="sub">${esc(fmt(s.need_note, { p: price, b: D.b }))}</p>
     <div class="packs" id="sheetPacks"></div>`);
-  // after paying: check the price again (one more tap), so nothing is charged that wasn't shown
-  renderPacks(sh.querySelector("#sheetPacks"), Math.max(price - D.b, 0), after || (() => { hideSheet(); prepare(); }));
+  renderPacks(sh.querySelector("#sheetPacks"), Math.max(price - D.b, 0), after || reprepare);
 }
 
 function plainTopupSheet() {
@@ -1222,12 +1235,13 @@ async function track(job, what, kind, tool) {
   if (r.status === "done") {
     notify("success");
     if (kind === "run" && tool) store.del(draftKey(tool));  // done: the draft is no longer needed
-    if (kind === "run" && F.tool === "slides" && r.draft) return unlockSheet(true);
+    if (kind === "run" && tool === "slides" && r.draft) return unlockSheet(true);
     return doneSheet(what);
   }
   if (r.status === "need_topup") return topupSheet(r.price, kind === "unlock" ? () => unlockSheet() : null);
   notify("error");
-  errorSheet(r.error, kind === "unlock" ? () => unlockSheet() : null);
+  errorSheet(r.error, kind === "unlock" ? () => unlockSheet()
+                     : r.error === "price_changed" && tool && F.tool === tool ? reprepare : null);
 }
 
 function doneSheet(what) {
@@ -1256,8 +1270,12 @@ function unlockSheet(justMade = false) {
     if (busy) return;
     busy = true; mainBusy(true);
     const b = sh.querySelector("#unlockBtn"); if (b) b.disabled = true;
-    try { const j = await api("/api/unlock", { method: "POST" }); haptic("medium"); track(j.job, s.full_deck, "unlock"); }
-    catch (err) { errorSheet(err.key, () => unlockSheet()); }
+    try { const j = await api("/api/unlock", { method: "POST", json: { price: d.price } }); haptic("medium"); track(j.job, s.full_deck, "unlock"); }
+    catch (err) {
+      if (err.key === "draft_gone") { D.draft = null; renderHome(); return errorSheet(err.key, null); }
+      if (err.body.draft) { D.draft = err.body.draft; renderHome(); }  // a newer preview: show its price
+      errorSheet(err.key, () => unlockSheet());
+    }
     finally { busy = false; mainBusy(false); }
   });
 }
@@ -1318,7 +1336,11 @@ async function boot() {
     Object.assign(D, d);
     if (d.l && !langChanged) lang = d.l;
     renderHome();
-    if (d.job) track(d.job, "StudyMate", "run");  // a request started earlier is still running
+    if (d.job) {  // a request started earlier is still running
+      const unlock = d.job_kind === "unlock";
+      track(d.job, unlock ? t().full_deck : ((t().tools[d.job_tool] || [])[0] || "StudyMate"), unlock ? "unlock" : "run",
+            d.job_tool);
+    }
     else if (!store.get("sm:seen")) { store.set("sm:seen", 1); helpSheet(true); }  // first visit: how it works
   } catch (e) {
     if (e.key === "network") { API = false; OFFLINE = true; renderHome(); }  // the laptop is off: the chat still works
