@@ -141,6 +141,19 @@ h2 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8p
 
 .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 22px; }
 .foot button { color: var(--link); font-size: 14.5px; font-weight: 500; padding: 8px 2px; }
+/* invite a friend: the student's own link, shared to a chat or copied */
+.invite { background: var(--surface); border-radius: var(--r-md); padding: 16px; }
+.invite-head { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.invite-head b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+.invite-head span:last-child { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.35; margin-top: 3px; }
+.invite-link { display: block; width: 100%; margin-top: 14px; padding: 11px 12px; border-radius: 11px; text-align: left;
+  background: var(--bg); color: var(--link); font-size: 13.5px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.invite-btns { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+.invite-btns button { padding: 12px 16px; min-height: 46px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.invite-share { background: var(--accent); color: var(--on-accent); }
+.invite-copy { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--link); }
+.invite-stats { margin-top: 12px; font-size: 12.5px; color: var(--muted); line-height: 1.4; text-align: center; }
 /* bottom tab bar: one page per group of tools, plus the account page (files, top-up, help) */
 #home { padding-bottom: calc(92px + max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))); }
 /* Telegram can show only the top part of the app (its lower part off screen): pin the bar to the bottom of the
@@ -313,6 +326,19 @@ textarea { min-height: 168px; }
     <div id="packs" class="packs"></div>
     <p class="note" data-t="pay_note"></p>
 
+    <section id="invite" hidden>
+      <h2 data-t="inv_title"></h2>
+      <div class="invite">
+        <div class="invite-head"><span class="ico" id="invIco"></span><p><b id="invHead"></b><span id="invText"></span></p></div>
+        <button type="button" class="invite-link" id="invLink"></button>
+        <div class="invite-btns">
+          <button type="button" class="invite-share" id="invShare" data-t="inv_share"></button>
+          <button type="button" class="invite-copy" id="invCopy" data-t="inv_copy"></button>
+        </div>
+        <p class="invite-stats" id="invStats"></p>
+      </div>
+    </section>
+
     <nav class="foot">
       <button data-go="help" data-t="how"></button>
       <button data-go="bal" data-t="refunds"></button>
@@ -344,6 +370,12 @@ const T = {
     pay_note: "Telegram Stars bilan toʻlanadi. Muvaffaqiyatsiz soʻrovlar bepul.",
     how: "Qanday ishlaydi", refunds: "Toʻlovni qaytarish", free_now: "Bugun bepul", preview_free: "Namuna bepul",
     support: "Qoʻllab-quvvatlash", write_support: "Qoʻllab-quvvatlashga yozish",
+    inv_title: "Doʻstlarni taklif qilish", inv_head: "Sizga va doʻstingizga +{b} ⭐",
+    inv_text: "Doʻstingiz havolangiz orqali kirib, birinchi marta balansini toʻldirsa, ikkalangiz ham {b} ⭐ olasiz.",
+    inv_share: "Ulashish", inv_copy: "Nusxa olish", inv_copied: "Havola nusxalandi",
+    inv_stats: "Kirganlar: {j} · toʻldirganlar: {p} · sizga bonus: {e} ⭐",
+    inv_rules: "Bu oy qolgan bonuslar: {m} tadan {r} ta. Toʻlov qaytarilsa, ikkala bonus ham bekor qilinadi.",
+    inv_share_text: "StudyMate Telegram’ning oʻzida oʻqishga yordam beradi: konspektdan slaydlar, taqdimot rejasi, jadvallar boʻyicha yordam. Mening havolam orqali kiring: birinchi toʻldirishingizdan keyin ikkalamiz ham +{b} ⭐ olamiz.",
     privacy: "Maxfiylik: konspekt, rasm va fayllaringiz faqat natija tayyorlash uchun ishlatiladi (Anthropic kompaniyasining Claude sunʼiy intellekti orqali). Bot ularni bazasida saqlamaydi, rasmlardagi joylashuv maʼlumoti esa oʻchiriladi. Qoralamalar va titul varaq maʼlumotlari faqat shu qurilmada saqlanadi.",
     wipe: "Ularni oʻchirish", wiped: "Oʻchirildi",
     uploading: "Yuklanmoqda… {p}%", checking: "Fayllar tekshirilmoqda…",
@@ -438,6 +470,12 @@ const T = {
     pay_note: "Оплата через Telegram Stars. Неудачные запросы бесплатны.",
     how: "Как это работает", refunds: "Вернуть оплату", free_now: "Бесплатно", preview_free: "Превью бесплатно",
     support: "Поддержка", write_support: "Написать в поддержку",
+    inv_title: "Пригласить друзей", inv_head: "+{b} ⭐ тебе и другу",
+    inv_text: "Когда друг зайдёт по твоей ссылке и впервые пополнит баланс, вы оба получите {b} ⭐.",
+    inv_share: "Поделиться", inv_copy: "Копировать", inv_copied: "Ссылка скопирована",
+    inv_stats: "Зашли: {j} · пополнили: {p} · заработано: {e} ⭐",
+    inv_rules: "Бонусов в этом месяце осталось: {r} из {m}. Если пополнение вернут, оба бонуса списываются.",
+    inv_share_text: "StudyMate помогает с учёбой прямо в Telegram: слайды из конспекта, план презентации, помощь с таблицами. Заходи по моей ссылке: после твоего первого пополнения мы оба получим +{b} ⭐.",
     privacy: "Конфиденциальность: твой конспект, фото и файлы используются только для результата (через ИИ Claude от Anthropic). Бот не сохраняет их в своей базе, а данные о местоположении из фото удаляются. Черновики и данные для титульного листа хранятся только на этом устройстве.",
     wipe: "Удалить их", wiped: "Удалено",
     uploading: "Загрузка… {p}%", checking: "Проверяю файлы…",
@@ -532,6 +570,12 @@ const T = {
     pay_note: "Paid with Telegram Stars. Failed requests are free.",
     how: "How it works", refunds: "Refund a top-up", free_now: "Free today", preview_free: "Free preview",
     support: "Support", write_support: "Write to support",
+    inv_title: "Invite friends", inv_head: "+{b} ⭐ for you and a friend",
+    inv_text: "When a friend joins with your link and makes their first top-up, you both get {b} ⭐.",
+    inv_share: "Share", inv_copy: "Copy", inv_copied: "Link copied",
+    inv_stats: "Joined: {j} · topped up: {p} · earned: {e} ⭐",
+    inv_rules: "Bonuses left this month: {r} of {m}. If that top-up is refunded, both bonuses are taken back.",
+    inv_share_text: "StudyMate helps with your studies right in Telegram: slides from your notes, presentation outlines, spreadsheet help. Join with my link: after your first top-up we both get +{b} ⭐.",
     privacy: "Privacy: your notes, photos and files are used only to make your result (with Anthropic's Claude AI). The bot doesn't save them in its database, and location data is removed from photos. Drafts and your title-page details are kept only on this device.",
     wipe: "Delete them", wiped: "Deleted",
     uploading: "Uploading… {p}%", checking: "Checking your files…",
@@ -926,6 +970,7 @@ function renderHome() {
     }
   }
   renderPacks($("packs"), 0, null);
+  renderInvite();
 }
 // Only the open page shows; the tab bar marks it. The page is remembered on this device (per Telegram account).
 function showTab() {
@@ -950,6 +995,51 @@ function renderPacks(box, need, after) {
     box.append(p);
   }
 }
+
+// ---------------- invite a friend (the bot checks the rules and pays the bonus: handlers/invite.py) ----------------
+const I_GIFT = '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>';
+function inviteLink() {
+  const bot = D.bot || (tg && tg.initData ? BOT : "");
+  return D.iv && D.iv.c && bot ? `https://t.me/${bot}?start=ref_${D.iv.c}` : "";
+}
+function renderInvite() {
+  const link = inviteLink(), iv = D.iv, s = t();
+  $("invite").hidden = !link;
+  if (!link) return;
+  const v = { b: iv.b, m: iv.m, r: iv.r ?? iv.m, j: iv.j || 0, p: iv.p || 0, e: iv.e || 0 };
+  const f = key => fmt(s[key], v).replace(/ ⭐/g, "\u00a0⭐");  // "10 ⭐" never splits over two lines
+  $("invIco").innerHTML = svg(I_GIFT);
+  $("invHead").textContent = f("inv_head");
+  $("invText").textContent = f("inv_text");
+  $("invLink").textContent = link.replace(/^https:\/\//, "");
+  $("invStats").innerHTML = `${esc(f("inv_stats"))}<br>${esc(f("inv_rules"))}`;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* not allowed in this WebView */ }
+  const ta = el("textarea");
+  ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;opacity:0";
+  document.body.append(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { /* nothing else to try */ }
+  ta.remove();
+  return ok;
+}
+async function copyInvite() {
+  const link = inviteLink();
+  if (!link) return;
+  haptic();
+  if (await copyText(link)) { toast(t().inv_copied); notify("success"); } else toast(link);
+}
+function shareInvite() {  // Telegram's share sheet: pick a chat or a group, the link and the text are filled in
+  const link = inviteLink();
+  if (!link) return;
+  haptic();
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(fmt(t().inv_share_text, { b: D.iv.b }))}`;
+  if (tg && tg.initData) tg.openTelegramLink(url); else window.open(url, "_blank");
+}
+$("invShare").addEventListener("click", shareInvite);
+$("invCopy").addEventListener("click", copyInvite);
+$("invLink").addEventListener("click", copyInvite);
 
 async function resendFile(id) {
   if (!API) return go(`file-${id}`);
