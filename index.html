@@ -141,6 +141,23 @@ h2 { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8p
 
 .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 22px; }
 .foot button { color: var(--link); font-size: 14.5px; font-weight: 500; padding: 8px 2px; }
+/* bottom tab bar: one page per group of tools, plus the account page (files, top-up, help) */
+#home { padding-bottom: calc(92px + max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))); }
+/* Telegram can show only the top part of the app (its lower part off screen): pin the bar to the bottom of the
+   visible part (Telegram's stable height), and keep it clear of the iPhone home bar. */
+.tabbar { position: fixed; left: 0; right: 0; bottom: max(0px, calc(100vh - var(--tg-viewport-stable-height, 100vh)));
+  z-index: 5; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+  padding: 6px 6px calc(6px + max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px)));
+  background: color-mix(in srgb, var(--bg) 90%, transparent); border-top: 1px solid var(--line);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); }
+.tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; min-height: 54px;
+  padding: 4px 2px; color: var(--muted); font-size: 11.5px; font-weight: 600; line-height: 1.2;
+  -webkit-tap-highlight-color: transparent; }
+.tab-ico { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 15px; transition: background .2s; }
+.tab-ico svg { width: 23px; height: 23px; }
+.tab-name { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabbar button[aria-current="page"] { color: var(--accent); }
+.tabbar button[aria-current="page"] .tab-ico { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .note { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
 .offline { margin-top: 12px; font-size: 13px; color: var(--muted); text-align: center; }
 
@@ -257,8 +274,9 @@ textarea { min-height: 168px; }
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14.5px; font-weight: 500;
   transition: opacity .2s, transform .2s; z-index: 20; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
-@media (max-width: 360px) { .stub { width: 108px; padding-left: 16px; } .stars strong { font-size: 44px; } .grid2 { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .pass { animation: none; } .progress i { animation-duration: 4s; } .sheet, .scrim { transition: none; } }
+@media (max-width: 360px) { .stub { width: 108px; padding-left: 16px; } .stars strong { font-size: 44px; } .grid2 { grid-template-columns: 1fr; }
+  .tabbar button { font-size: 10.5px; } .tab-ico { width: 48px; } }
+@media (prefers-reduced-motion: reduce) { .pass { animation: none; } .progress i { animation-duration: 4s; } .sheet, .scrim, .tab-ico { transition: none; } }
 </style>
 </head>
 <body>
@@ -287,18 +305,22 @@ textarea { min-height: 168px; }
 
   <main id="tools"></main>
 
-  <h2 data-t="my_files"></h2>
-  <div id="files" class="files"></div>
+  <div id="account" data-page="account" hidden>
+    <h2 data-t="my_files"></h2>
+    <div id="files" class="files"></div>
 
-  <h2 data-t="topup_title"></h2>
-  <div id="packs" class="packs"></div>
-  <p class="note" data-t="pay_note"></p>
+    <h2 data-t="topup_title"></h2>
+    <div id="packs" class="packs"></div>
+    <p class="note" data-t="pay_note"></p>
 
-  <nav class="foot">
-    <button data-go="help" data-t="how"></button>
-    <button data-go="bal" data-t="refunds"></button>
-    <button id="supportBtn" data-t="support" hidden></button>
-  </nav>
+    <nav class="foot">
+      <button data-go="help" data-t="how"></button>
+      <button data-go="bal" data-t="refunds"></button>
+      <button id="supportBtn" data-t="support" hidden></button>
+    </nav>
+  </div>
+
+  <nav class="tabbar" id="tabbar"></nav>
 </div>
 
 <div id="toolView" class="view" hidden></div>
@@ -317,6 +339,7 @@ const T = {
     hi: "Salom,", balance: "Balansingiz", topup: "Toʻldirish", free_today: "Bugun bepul",
     free_previews: "taqdimot namunasi", free_requests: "oddiy soʻrov",
     sec_slides: "Taqdimotlar", sec_writing: "Yozma ishlar", sec_sheets: "Jadvallar",
+    tab_slides: "Taqdimotlar", tab_writing: "Yozma ishlar", tab_sheets: "Jadvallar", tab_account: "Kabinet", tabs_label: "Boʻlimlar",
     my_files: "Mening fayllarim", topup_title: "Balansni toʻldirish", bonus: "bonus",
     pay_note: "Telegram Stars bilan toʻlanadi. Muvaffaqiyatsiz soʻrovlar bepul.",
     how: "Qanday ishlaydi", refunds: "Toʻlovni qaytarish", free_now: "Bugun bepul", preview_free: "Namuna bepul",
@@ -395,7 +418,7 @@ const T = {
       need_input: "Avval matn yozing yoki fayl biriktiring.", need_file: "Avval faylni biriktiring.", need_target: "Tilni tanlang.",
       need_topic: "Mavzuni yozing.",
       file_wrong_type: "Bu fayl turi bu vositaga mos kelmaydi.", file_corrupt: "Faylni ochib boʻlmadi. Uni qayta saqlab, yana urinib koʻring.",
-      file_empty: "Faylda matn yoʻq.", file_too_big: "Fayllar juda katta (jami 25 MB gacha).", image_too_big: "Rasm juda katta (5 MB gacha).",
+      file_empty: "Faylda matn yoʻq.", file_too_big: "Fayllar juda katta (jami 25 MB gacha).", image_too_big: "Rasm juda katta (5 MB gacha).", too_many_photos: "Koʻpi bilan {n} ta rasm: qolganlari qoʻshilmadi.",
       translate_too_long: "Taqdimotda bir martada tarjima qilish uchun matn juda koʻp.",
       busy: "Boshqa soʻrov hali bajarilmoqda. Tugashini kuting.", prep_gone: "Soʻrov eskirdi. Qaytadan boshlang.",
       price_changed: "Narx oʻzgardi. Tekshirib, qaytadan boshlang.", ai_refusal: "Bu soʻrovni bajarib boʻlmaydi: sababi chatda.",
@@ -410,6 +433,7 @@ const T = {
     hi: "Привет,", balance: "Твой баланс", topup: "Пополнить", free_today: "Бесплатно сегодня",
     free_previews: "превью презентации", free_requests: ["простой запрос", "простых запроса", "простых запросов"],
     sec_slides: "Презентации", sec_writing: "Письменные работы", sec_sheets: "Таблицы",
+    tab_slides: "Презентации", tab_writing: "Рефераты", tab_sheets: "Таблицы", tab_account: "Кабинет", tabs_label: "Разделы",
     my_files: "Мои файлы", topup_title: "Пополнить баланс", bonus: "бонус",
     pay_note: "Оплата через Telegram Stars. Неудачные запросы бесплатны.",
     how: "Как это работает", refunds: "Вернуть оплату", free_now: "Бесплатно", preview_free: "Превью бесплатно",
@@ -488,7 +512,7 @@ const T = {
       need_input: "Сначала напиши текст или прикрепи файл.", need_file: "Сначала прикрепи файл.", need_target: "Выбери язык.",
       need_topic: "Напиши тему.",
       file_wrong_type: "Этот тип файла не подходит для этого инструмента.", file_corrupt: "Не удалось открыть файл. Сохрани его заново и попробуй ещё раз.",
-      file_empty: "В файле нет текста.", file_too_big: "Файлы слишком большие (до 25 МБ вместе).", image_too_big: "Фото слишком большое (до 5 МБ).",
+      file_empty: "В файле нет текста.", file_too_big: "Файлы слишком большие (до 25 МБ вместе).", image_too_big: "Фото слишком большое (до 5 МБ).", too_many_photos: "Не больше {n} фото: остальные не добавлены.",
       translate_too_long: "В презентации слишком много текста для перевода за один раз.",
       busy: "Ещё выполняется другой запрос. Дождись его.", prep_gone: "Запрос устарел. Начни заново.",
       price_changed: "Цена изменилась. Проверь и начни снова.", ai_refusal: "Этот запрос нельзя выполнить: подробности в чате.",
@@ -503,6 +527,7 @@ const T = {
     hi: "Hi,", balance: "Your balance", topup: "Top up", free_today: "Free today",
     free_previews: ["deck preview", "deck previews"], free_requests: ["quick request", "quick requests"],
     sec_slides: "Presentations", sec_writing: "Written work", sec_sheets: "Spreadsheets",
+    tab_slides: "Slides", tab_writing: "Writing", tab_sheets: "Sheets", tab_account: "Account", tabs_label: "Sections",
     my_files: "My files", topup_title: "Top up your balance", bonus: "bonus",
     pay_note: "Paid with Telegram Stars. Failed requests are free.",
     how: "How it works", refunds: "Refund a top-up", free_now: "Free today", preview_free: "Free preview",
@@ -581,7 +606,7 @@ const T = {
       need_input: "Write something or attach a file first.", need_file: "Attach the file first.", need_target: "Choose the language.",
       need_topic: "Write the topic.",
       file_wrong_type: "This file type doesn't fit this tool.", file_corrupt: "Couldn't open the file. Save it again and retry.",
-      file_empty: "The file has no text.", file_too_big: "The files are too big (25 MB together at most).", image_too_big: "A photo is too big (5 MB at most).",
+      file_empty: "The file has no text.", file_too_big: "The files are too big (25 MB together at most).", image_too_big: "A photo is too big (5 MB at most).", too_many_photos: "{n} photos at most: the rest were not added.",
       translate_too_long: "The deck has too much text to translate at once.",
       busy: "Another request is still running. Wait for it to finish.", prep_gone: "This request expired. Start again.",
       price_changed: "The price changed. Check it and start again.", ai_refusal: "This request can't be done: the chat says why.",
@@ -614,11 +639,14 @@ const I_X = '<path d="M6 6l12 12M18 6 6 18"/>';
 const I_OK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
 const I_BACK = '<path d="m15 18-6-6 6-6"/>';
 
+// The home screen's pages, switched by the tab bar at the bottom: one per group of tools, then the account page.
 const SECTIONS = [
-  ["sec_slides", ["slides", "outline", "review", "defense", "translate"]],
-  ["sec_writing", ["paper"]],
-  ["sec_sheets", ["sheet_help", "sheet_check", "template"]],
+  ["slides", "sec_slides", ["slides", "outline", "review", "defense", "translate"]],
+  ["writing", "sec_writing", ["paper"]],
+  ["sheets", "sec_sheets", ["sheet_help", "sheet_check", "template"]],
 ];
+const I_USER = '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>';
+const TABS = [["slides", ICONS.slides], ["writing", ICONS.paper], ["sheets", ICONS.template], ["account", I_USER]];
 const CHEAP = new Set(["outline", "sheet_help", "template", "paper"]);
 // What each tool's form asks for. "notes": text + optional photos/note files; "doc": one file or photos.
 const FORMS = {
@@ -796,6 +824,7 @@ const store = {
 };
 // Keys saved before 2026-12-05 had no account in them: they could belong to anyone on this device, so drop them.
 try { Object.keys(localStorage).filter(x => /^sm:(draft:|me$|seen$)/.test(x)).forEach(x => localStorage.removeItem(x)); } catch (e) {}
+let TAB = TABS.some(x => x[0] === store.get("tab")) ? store.get("tab") : "slides";  // the home page that is open
 
 // ---------------- helpers ----------------
 const $ = id => document.getElementById(id);
@@ -862,8 +891,9 @@ function renderHome() {
   }
 
   const tools = $("tools"); tools.innerHTML = "";
-  for (const [sec, keys] of SECTIONS) {
-    tools.append(el("h2", null, esc(s[sec])));
+  for (const [page, sec, keys] of SECTIONS) {
+    const box = el("div"); box.dataset.page = page;
+    box.append(el("h2", null, esc(s[sec])));
     const list = el("div", "list");
     for (const k of keys) {
       const [name, desc] = s.tools[k];
@@ -875,8 +905,11 @@ function renderHome() {
       row.addEventListener("click", () => openTool(k));
       list.append(row);
     }
-    tools.append(list);
+    box.append(list);
+    tools.append(box);
   }
+  $("tabbar").setAttribute("aria-label", s.tabs_label);
+  showTab();
 
   let files = $("files");
   const fresh = el("div", "files"); fresh.id = "files"; files.replaceWith(fresh); files = fresh;
@@ -893,6 +926,17 @@ function renderHome() {
     }
   }
   renderPacks($("packs"), 0, null);
+}
+// Only the open page shows; the tab bar marks it. The page is remembered on this device (per Telegram account).
+function showTab() {
+  document.querySelectorAll("[data-page]").forEach(p => { p.hidden = p.dataset.page !== TAB; });
+  document.querySelectorAll("#tabbar [data-tab]").forEach(b => {
+    if (b.dataset.tab === TAB) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+function setTab(id) {
+  if (!TABS.some(x => x[0] === id)) return;
+  TAB = id; store.set("tab", id); showTab();
 }
 
 function renderPacks(box, need, after) {
@@ -921,7 +965,7 @@ async function buy(stars, after) {
   let link;
   try { link = (await api("/api/invoice", { method: "POST", json: { stars } })).link; }
   catch (e) { return toast(errText(e.key)); }
-  const before = D.b;
+  const before = Number(D.b) || 0;  // "–" until the bot first answered
   tg.openInvoice(link, async status => {
     if (status === "failed") { notify("error"); return toast(t().pay_failed); }
     if (status !== "paid") return;  // cancelled: nothing to do
@@ -929,7 +973,7 @@ async function buy(stars, after) {
     // The bot credits the balance when Telegram confirms the payment: wait for it.
     for (let i = 0; i < 15; i++) {
       await refresh();
-      if (D.b > before) break;
+      if (Number(D.b) > before) break;
       await sleep(1200);
     }
     notify("success");
@@ -979,6 +1023,8 @@ function freshForm(k) {
 function openTool(k) {
   if (!API) return go(`f-${k}`);
   haptic();
+  const page = SECTIONS.find(x => x[2].includes(k));  // back from the tool lands on its page
+  if (page && page[0] !== TAB) setTab(page[0]);
   if (F.tool !== k) {
     freshForm(k);
     const d = store.get(draftKey(k));
@@ -1138,13 +1184,14 @@ async function addFiles(list, cfg) {
       if (cfg.only) { $("formErr").textContent = errText("file_wrong_type"); continue; }
       // a deck / workbook and photos don't mix: photos replace it (note files and photos do mix)
       if (cfg.kind === "doc") F.files = F.files.filter(x => x.image);
-      if (F.files.filter(x => x.image).length >= MAX_IMAGES) continue;
+      if (F.files.filter(x => x.image).length >= MAX_IMAGES) { $("formErr").textContent = fmt(errText("too_many_photos"), { n: MAX_IMAGES }); continue; }
       const blob = await shrink(file);
       F.files.push({ name: file.name.replace(/\.(heic|heif)$/i, ".jpg"), blob, image: true, url: URL.createObjectURL(blob) });
     } else {
       const e = ext(file.name);
       if (cfg.kind === "doc") {
         if ("." + e !== cfg.doc) { $("formErr").textContent = errText("file_wrong_type"); continue; }
+        for (const x of F.files) if (x.url) URL.revokeObjectURL(x.url);
         F.files = [{ name: file.name, blob: file, image: false }];  // one deck / workbook
       } else {
         if (!["txt", "md", "docx"].includes(e) || !cfg.accept.includes("." + e)) { $("formErr").textContent = errText("file_wrong_type"); continue; }
@@ -1453,6 +1500,16 @@ function helpSheet(first = false) {
   else sh.querySelector("#closeBtn").addEventListener("click", hideSheet);
 }
 $("topupBtn").addEventListener("click", plainTopupSheet);
+$("tabbar").innerHTML = TABS.map(([id, ico]) => `<button type="button" data-tab="${id}"><span class="tab-ico">${svg(ico)}</span>` +
+  `<span class="tab-name" data-t="tab_${id}"></span></button>`).join("");
+$("tabbar").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]");
+  if (!b) return;
+  if (b.dataset.tab === TAB) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }  // the open page again: to its top
+  try { tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); } catch (x) {}
+  setTab(b.dataset.tab);
+  window.scrollTo(0, 0);
+});
 $("supportBtn").addEventListener("click", openSupport);
 document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.lang === lang) return;
